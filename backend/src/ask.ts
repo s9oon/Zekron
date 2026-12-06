@@ -1,12 +1,29 @@
 import OpenAI from "openai";
-import { type Request, type Response, type NextFunction } from "express";
+import { type Request, type Response } from "express";
 
-export async function ask(req: Request, res: Response, next: NextFunction) {
-  // Created here (not at the top) so the server can still start without OPENAI_API_KEY set
-  const openai = new OpenAI(); // reads OPENAI_API_KEY from .env automatically
-  const r = await openai.responses.create({
-      model: "gpt-4o-mini",
-      input: req.body.question,
+export async function ask(req: Request, res: Response) {
+  const key = req.get("X-LLM-Key");
+  if (!key) {
+    return res.status(401).json({ error: "missing X-LLM-Key header" });
+  }
+
+  const { model, question } = req.body ?? {};
+  if (typeof model !== "string" || typeof question !== "string") {
+    return res.status(400).json({ error: "body needs model and question" });
+  }
+
+  const openai = new OpenAI({ apiKey: key });
+
+  try {
+    const r = await openai.chat.completions.create({
+      model,
+      messages: [{ role: "user", content: question }],
     });
-    res.json({ answer: r.output_text });
+    res.json({ answer: r.choices[0]?.message.content ?? "" });
+  } catch (err) {
+    if (err instanceof OpenAI.APIError) {
+      return res.status(err.status ?? 502).json({ error: err.message });
+    }
+    throw err;
+  }
 }
