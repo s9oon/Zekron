@@ -25,4 +25,9 @@ module "eks" {
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "~> 6.0"
+
+  # Need to define private public subnets, idk what intra subnets are tbh
+  #
+  # Also needa define the NAT gateway and shit, that is if im using it
+  # It isn't free however, it costs a bit extra (0.045$ hourly...)
 }
