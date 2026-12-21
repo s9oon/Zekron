@@ -10,6 +10,19 @@ terraform {
   required_version = ">= 1.2"
 }
 
-resource "aws_instance" "app" {
-  # hmmmmmm, idk bro
+# EKS is AWS's Elastic Kubernetes Service, it's really good so use it fam
+module "eks" {
+  source  = "terraform-aws-modules/eks/aws"
+  version = "~> 20.0"
+
+  cluster_name    = "my-cluster"
+  cluster_version = "1.31"
+
+  # More configuration here
+}
+
+# VPC (Virtual Private Cloud), defines the isolated network environment for our EKS infrastructure.
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "~> 6.0"
 }
