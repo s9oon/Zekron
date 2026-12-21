@@ -3,6 +3,7 @@ import cors from 'cors';
 
 const app = express();
 
+// Allows frontend to talk to other apps that have a different origin(domain)
 app.use(cors());
 
 app.get('/', (req, res) => {
