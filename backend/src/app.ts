@@ -1,9 +1,14 @@
-import express, { type Express, type Request, type Response } from 'express';
+import express from 'express';
+import cors from 'cors';
 
-const app: Express = express();
+const app = express();
 
-app.get('/', (req: Request, res: Response) => {
-  res.send('Hello World!');
+app.use(cors());
+
+app.get('/', (req, res) => {
+    res.json({ msg: 'Hello World' });
 });
 
-app.listen(3000);
+app.listen(3000, () => {
+    console.log('Web server listening on port 3000');
+});
