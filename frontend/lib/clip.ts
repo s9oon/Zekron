@@ -1,8 +1,5 @@
 /**
- * Client-side helper for the clip endpoint.
- *
- * The backend route (`GET /api/clip/random`) does not exist yet, so nothing
- * imports this module for now — it just sits here until the route lands.
+ * Client-side helpers for the backend API.
  */
 
 export type ClipFilter = {
@@ -11,9 +8,23 @@ export type ClipFilter = {
   seconds?: number;
 };
 
+export type GuessInput = {
+  clipId: string;
+  season: number;
+  episode: number;
+};
+
+export type GuessOutcome =
+  | {
+      ok: true;
+      correct: boolean;
+      answer: { season: number; episode: number };
+    }
+  | { ok: false; message: string };
+
 const BACKEND_URL = "http://localhost:3000";
 
-/** Builds `/api/clip/random` with optional season/episode query params. */
+/** Builds `/api/clip/random` with optional season/episode/seconds params. */
 export function clipUrl(filter: ClipFilter = {}): string {
   const params = new URLSearchParams();
 
@@ -25,7 +36,40 @@ export function clipUrl(filter: ClipFilter = {}): string {
   return `${BACKEND_URL}/api/clip/random${query ? `?${query}` : ""}`;
 }
 
-/** Fetches a random 5s clip. Throws on network errors; caller checks res.ok. */
+/** Fetches a random clip. Throws on network errors; caller checks res.ok. */
 export async function fetchRandomClip(filter: ClipFilter = {}): Promise<Response> {
   return fetch(clipUrl(filter), { cache: "no-store" });
+}
+
+/** Submits a guess and returns the outcome, or a user-facing error message. */
+export async function submitGuess(input: GuessInput): Promise<GuessOutcome> {
+  let res: Response;
+
+  try {
+    res = await fetch(`${BACKEND_URL}/api/guess`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+      cache: "no-store",
+    });
+  } catch {
+    return { ok: false, message: "Could not reach the backend." };
+  }
+
+  const body = (await res.json().catch(() => null)) as
+    | {
+        correct?: boolean;
+        answer?: { season: number; episode: number };
+        error?: { message?: string };
+      }
+    | null;
+
+  if (!res.ok || !body || typeof body.correct !== "boolean" || !body.answer) {
+    return {
+      ok: false,
+      message: body?.error?.message ?? `Backend returned ${res.status}`,
+    };
+  }
+
+  return { ok: true, correct: body.correct, answer: body.answer };
 }
