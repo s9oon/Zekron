@@ -20,19 +20,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-type Answer = { season: number; episode: number; expiresAt: number };
-
-/** clipId -> answer. Server-side only, so the browser can't read it. */
-const answers = new Map<string, Answer>();
-const ANSWER_TTL_MS = 10 * 60 * 1000;
-
-function pruneAnswers(): void {
-  const now = Date.now();
-  for (const [clipId, answer] of answers) {
-    if (answer.expiresAt <= now) answers.delete(clipId);
-  }
-}
-
 app.get('/', (req, res) => {
   res.json({ msg: 'Hello World' });
 });
