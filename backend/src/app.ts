@@ -153,55 +153,6 @@ app.get('/api/clip/random', async (req, res) => {
   });
 });
 
-app.post('/api/guess', (req, res) => {
-  const body = (req.body ?? {}) as {
-    clipId?: unknown;
-    season?: unknown;
-    episode?: unknown;
-  };
-
-  const clipId = typeof body.clipId === 'string' ? body.clipId : null;
-  const season = body.season;
-  const episode = body.episode;
-
-  const valid =
-    clipId !== null &&
-    typeof season === 'number' &&
-    Number.isInteger(season) &&
-    season >= 1 &&
-    season <= 2 &&
-    typeof episode === 'number' &&
-    Number.isInteger(episode) &&
-    episode >= 1 &&
-    episode <= 12;
-
-  if (!valid) {
-    res.status(400).json({
-      error: {
-        code: 'BAD_GUESS',
-        message: 'clipId, season (1-2) and episode (1-12) are required',
-      },
-    });
-    return;
-  }
-
-  pruneAnswers();
-  const answer = answers.get(clipId);
-  if (!answer) {
-    res.status(404).json({
-      error: { code: 'UNKNOWN_CLIP', message: 'Clip not found or expired' },
-    });
-    return;
-  }
-
-  const correct = answer.season === season && answer.episode === episode;
-
-  res.json({
-    correct,
-    answer: { season: answer.season, episode: answer.episode },
-  });
-});
-
 app.listen(3000, async () => {
   console.log('Backend listening on port 3000');
 
