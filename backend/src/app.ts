@@ -27,7 +27,107 @@ function pruneAnswers(): void {
 }
 
 app.get('/', (req, res) => {
-    res.json({ msg: 'Hello World' });
+  res.json({ msg: 'Hello World' });
+});
+
+app.get('/api/clip/random', async (req, res) => {
+  const parsed = parseClipFilter(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: { code: 'BAD_FILTER', message: parsed.message } });
+    return;
+  }
+
+  let clip: Clip;
+  try {
+    clip = await pickRandomClip(parsed.filter);
+  } catch (error) {
+    if (error instanceof NoEpisodesError) {
+      res.status(404).json({
+        error: { code: 'NO_EPISODES', message: 'No episodes match that filter' },
+      });
+      return;
+    }
+
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') {
+      res.status(503).json({
+        error: { code: 'MEDIA_TOOLING', message: 'ffmpeg/ffprobe is not available' },
+      });
+      return;
+    }
+
+    console.error('Could not prepare a clip:', error);
+    res.status(500).json({
+      error: { code: 'CLIP_FAILED', message: 'Could not prepare a clip' },
+    });
+    return;
+  }
+
+  const clipId = randomUUID();
+  pruneAnswers();
+  answers.set(clipId, {
+    season: clip.episode.season,
+    episode: clip.episode.episode,
+    expiresAt: Date.now() + ANSWER_TTL_MS,
+  });
+
+  console.log(
+    `clip ${clipId.slice(0, 8)} -> S${clip.episode.season}E${clip.episode.episode} @ ${clip.start.toFixed(1)}s`,
+  );
+
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Clip-Id', clipId);
+  res.setHeader('Access-Control-Expose-Headers', 'X-Clip-Id');
+
+  const ffmpeg = spawn(ffmpegPath(), [
+    '-hide_banner', '-loglevel', 'error',
+    '-ss', clip.start.toFixed(3),
+    '-i', clip.episode.file,
+    '-t', String(CLIP_SECONDS),
+    '-map', '0:v:0', '-map', '0:a:0',
+    '-vf', 'scale=-2:720', '-pix_fmt', 'yuv420p',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
+    '-c:a', 'aac', '-b:a', '96k', '-ac', '2',
+    '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
+    '-f', 'mp4', 'pipe:1',
+  ]);
+
+  const watchdog = setTimeout(() => {
+    if (ffmpeg.exitCode === null) ffmpeg.kill('SIGKILL');
+  }, 30_000);
+
+  ffmpeg.stdout.pipe(res);
+
+  ffmpeg.stderr.on('data', (chunk: Buffer) => {
+    console.error(`[ffmpeg] ${chunk.toString().trim()}`);
+  });
+
+  ffmpeg.on('error', (error: NodeJS.ErrnoException) => {
+    clearTimeout(watchdog);
+    console.error('ffmpeg failed to start:', error);
+    if (res.headersSent) {
+      res.destroy();
+    } else if (error.code === 'ENOENT') {
+      res.status(503).json({
+        error: { code: 'MEDIA_TOOLING', message: 'ffmpeg is not available' },
+      });
+    } else {
+      res.destroy(error);
+    }
+  });
+
+  ffmpeg.on('close', (code) => {
+    clearTimeout(watchdog);
+    if (code !== 0 && code !== null) {
+      console.error(`ffmpeg exited with code ${code}`);
+    }
+  });
+
+  res.on('close', () => {
+    clearTimeout(watchdog);
+    if (ffmpeg.exitCode === null) ffmpeg.kill('SIGKILL');
+  });
 });
 
 app.listen(3000, () => {
