@@ -25,27 +25,4 @@ module "eks" {
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "~> 6.0"
-
-  name = "deoxys"
-  cidr = "10.0.0.0/16"
-
-  azs = ["us-west-2a", "us-west-2b"]
-
-  # Private subnets for EKS worker nodes.
-  private_subnets = [
-    "10.0.1.0/24",
-    "10.0.2.0/24"
-  ]
-
-  # Public subnets for internet-facing resources, such as Load Balancers and NAT Gateways.
-  public_subnets = [
-    "10.0.101.0/24",
-    "10.0.102.0/24"
-  ]
-
-  # Provision a NAT Gateway in a public subnet for outbound internet access from private subnets.
-  enable_nat_gateway = true
-
-  # Use one NAT Gateway across all private subnets to reduce costs.
-  single_nat_gateway = true
 }
