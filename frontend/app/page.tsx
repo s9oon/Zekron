@@ -5,10 +5,12 @@ import { fetchRandomClip } from "@/lib/clip";
 
 const SEASONS = [1, 2];
 const EPISODES = Array.from({ length: 12 }, (_, index) => index + 1);
+const DURATIONS = [3, 5, 10, 15, 20, 30, 45, 60];
 
 export default function Home() {
   const [season, setSeason] = useState("");
   const [episode, setEpisode] = useState("");
+  const [seconds, setSeconds] = useState("5");
   const [clipUrl, setClipUrl] = useState<string | null>(null);
   const [clipId, setClipId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export default function Home() {
       const res = await fetchRandomClip({
         season: season ? Number(season) : undefined,
         episode: episode ? Number(episode) : undefined,
+        seconds: Number(seconds),
       });
 
       if (!res.ok) {
@@ -62,9 +65,7 @@ export default function Home() {
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-6 py-10">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Guess the Episode</h1>
-        <p className="text-sm opacity-70">
-          Pick a range, grab a random 5-second clip. Guessing comes next.
-        </p>
+        <p className="text-sm opacity-70">Pick the Timeframe</p>
       </header>
 
       <section className="flex flex-wrap items-end gap-4">
@@ -95,6 +96,21 @@ export default function Home() {
             {EPISODES.map((value) => (
               <option key={value} value={value}>
                 {value}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1 text-sm">
+          Duration
+          <select
+            value={seconds}
+            onChange={(event) => setSeconds(event.target.value)}
+            className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm dark:border-white/25"
+          >
+            {DURATIONS.map((value) => (
+              <option key={value} value={value}>
+                {value}s
               </option>
             ))}
           </select>
@@ -135,6 +151,11 @@ export default function Home() {
         {clipId && (
           <p className="text-xs opacity-50">clip {clipId.slice(0, 8)}</p>
         )}
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-lg border border-dashed border-black/20 p-4 dark:border-white/25">
+        <h2 className="text-sm font-semibold">Guess the Episode</h2>
+        <p className="text-sm opacity-60">Selection UI coming soon.</p>
       </section>
     </main>
   );
