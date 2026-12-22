@@ -17,9 +17,12 @@ export class NoEpisodesError extends Error {
 
 /**
  * Picks a random episode from the filtered set and a random start time that
- * leaves room for a full CLIP_SECONDS clip.
+ * leaves room for a full clip of `seconds` length.
  */
-export async function pickRandomClip(filter: ClipFilter = {}): Promise<Clip> {
+export async function pickRandomClip(
+  filter: ClipFilter = {},
+  seconds = DEFAULT_CLIP_SECONDS,
+): Promise<Clip> {
   const episodes = await listEpisodes();
 
   const candidates = episodes.filter(
