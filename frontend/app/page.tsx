@@ -2,10 +2,9 @@ import { Suspense } from "react";
 
 type Hello = { msg: string };
 
-const backendUrl = process.env.BACKEND_URL;
+const backendUrl = "http://localhost:3000";
 
 async function Greeting() {
-  if (!backendUrl) return <h1>BACKEND_URL is not set</h1>;
   const res = await fetch(backendUrl);
   if (!res.ok) return <h1>Backend returned {res.status}</h1>;
   const data: Hello = await res.json();
