@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -11,6 +11,38 @@ const EPISODES_DIR =
 
 export function ffmpegPath(): string {
   return process.env.FFMPEG_PATH ?? 'ffmpeg';
+}
+
+/** Folder the episode scanner reads. Useful for health checks and boot logs. */
+export function episodesDir(): string {
+  return EPISODES_DIR;
+}
+
+/** True when the ffmpeg binary can be spawned and exits successfully. */
+export function ffmpegAvailable(timeoutMs = 5_000): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value: boolean): void => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+
+    const child = spawn(ffmpegPath(), ['-version'], { stdio: 'ignore' });
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      finish(false);
+    }, timeoutMs);
+
+    child.once('error', () => {
+      clearTimeout(timer);
+      finish(false);
+    });
+    child.once('close', (code) => {
+      clearTimeout(timer);
+      finish(code === 0);
+    });
+  });
 }
 
 function ffprobePath(): string {

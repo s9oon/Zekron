@@ -5,7 +5,12 @@ import { randomUUID } from 'node:crypto';
 import { CLIP_SECONDS, NoEpisodesError, pickRandomClip } from './media/clip.ts';
 import type { Clip } from './media/clip.ts';
 import { parseClipFilter } from './media/filters.ts';
-import { ffmpegPath } from './media/library.ts';
+import {
+  episodesDir,
+  ffmpegAvailable,
+  ffmpegPath,
+  listEpisodes,
+} from './media/library.ts';
 
 const app = express();
 
@@ -28,6 +33,24 @@ function pruneAnswers(): void {
 
 app.get('/', (req, res) => {
   res.json({ msg: 'Hello World' });
+});
+
+app.get('/api/health', async (req, res) => {
+  const [episodes, ffmpeg] = await Promise.all([
+    listEpisodes().catch(() => []),
+    ffmpegAvailable(),
+  ]);
+
+  const ok = episodes.length > 0 && ffmpeg;
+  const seasons = [...new Set(episodes.map((episode) => episode.season))].sort();
+
+  res.status(ok ? 200 : 503).json({
+    status: ok ? 'ok' : 'degraded',
+    episodes: episodes.length,
+    seasons,
+    ffmpeg,
+    episodesDir: episodesDir(),
+  });
 });
 
 app.get('/api/clip/random', async (req, res) => {
@@ -130,6 +153,13 @@ app.get('/api/clip/random', async (req, res) => {
   });
 });
 
-app.listen(3000, () => {
+app.listen(3000, async () => {
   console.log('Backend listening on port 3000');
+
+  try {
+    const episodes = await listEpisodes();
+    console.log(`loaded ${episodes.length} episodes from ${episodesDir()}`);
+  } catch (error) {
+    console.error(`could not load episodes from ${episodesDir()}:`, error);
+  }
 });
