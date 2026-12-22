@@ -1,0 +1,123 @@
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.92"
+    }
+  }
+  required_version = ">= 1.2"
+}
+
+provider "aws" {
+  region = var.aws_region
+}
+
+# Latest Amazon Linux 2023 x86_64 AMI. Docker is installed by user_data.
+data "aws_ami" "al2023" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-*-x86_64"]
+  }
+}
+
+resource "aws_security_group" "backend" {
+  name        = "zekron-backend"
+  description = "Zekron backend API (and optional SSH for media upload)"
+
+  # The API is public; API Gateway / Cloudflare call it over the internet.
+  ingress {
+    description = "Backend API"
+    from_port   = 3000
+    to_port     = 3000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Only opened when ssh_cidr is set, so the default instance has no SSH port.
+  dynamic "ingress" {
+    for_each = var.ssh_cidr == "" ? [] : [var.ssh_cidr]
+    content {
+      description = "SSH (media upload)"
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = [ingress.value]
+    }
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# SSM lets you open a shell without exposing port 22 or managing a key pair.
+resource "aws_iam_role" "instance" {
+  name = "zekron-backend-ssm"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Allow"
+        Principal = { Service = "ec2.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.instance.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_instance_profile" "instance" {
+  name = "zekron-backend-ssm"
+  role = aws_iam_role.instance.name
+}
+
+resource "aws_instance" "backend" {
+  ami                    = data.aws_ami.al2023.id
+  instance_type          = var.instance_type
+  subnet_id              = var.subnet_id != "" ? var.subnet_id : null
+  vpc_security_group_ids = [aws_security_group.backend.id]
+  iam_instance_profile   = aws_iam_instance_profile.instance.name
+  key_name               = var.key_name != "" ? var.key_name : null
+
+  user_data = templatefile("${path.module}/user-data.sh.tftpl", {
+    image = var.backend_image
+  })
+  user_data_replace_on_change = true
+
+  metadata_options {
+    http_tokens = "required" # IMDSv2 only
+  }
+
+  root_block_device {
+    volume_size = var.root_volume_size # OS + image + ~6 GB of episodes
+    volume_type = "gp3"
+    encrypted   = true
+  }
+
+  tags = {
+    Name = "zekron-backend"
+  }
+}
+
+# Stable public IP, so the API URL doesn't change when the instance restarts.
+resource "aws_eip" "backend" {
+  tags = {
+    Name = "zekron-backend"
+  }
+}
+
+resource "aws_eip_association" "backend" {
+  instance_id   = aws_instance.backend.id
+  allocation_id = aws_eip.backend.id
+}

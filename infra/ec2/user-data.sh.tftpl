@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euxo pipefail
+
+# Docker for running the backend image.
+dnf install -y docker
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+# Media lives here; upload episodes into this folder with scp or from SSM.
+mkdir -p /srv/zekron/episodes
+chown -R ec2-user:ec2-user /srv/zekron
+
+%{ if image != "" ~}
+# Start the backend container (requires the image to be pullable from here).
+docker pull "${image}"
+docker run -d \
+  --name zekron-backend \
+  --restart unless-stopped \
+  -p 3000:3000 \
+  -e EPISODES_DIR=/media \
+  -v /srv/zekron/episodes:/media:ro \
+  "${image}"
+%{ endif ~}
