@@ -1,5 +1,10 @@
 FROM node:26-slim
 
+# ffmpeg (and ffprobe) are used to cut clips at runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY package.json package-lock.json ./
