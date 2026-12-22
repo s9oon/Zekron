@@ -20,9 +20,3 @@ module "eks" {
 
   # More configuration here
 }
-
-# VPC (Virtual Private Cloud), defines the isolated network environment for our EKS infrastructure.
-module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "~> 6.0"
-}
