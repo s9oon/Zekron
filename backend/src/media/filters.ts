@@ -4,8 +4,12 @@ export type ClipFilter = {
 };
 
 export type ParseFilterResult =
-  | { ok: true; filter: ClipFilter }
+  | { ok: true; filter: ClipFilter; seconds: number }
   | { ok: false; message: string };
+
+export const DEFAULT_CLIP_SECONDS = 5;
+export const MIN_CLIP_SECONDS = 1;
+export const MAX_CLIP_SECONDS = 60;
 
 const MAX_SEASON = 2;
 const MAX_EPISODE = 12;

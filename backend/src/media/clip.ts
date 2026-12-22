@@ -1,12 +1,11 @@
-import type { ClipFilter } from './filters.ts';
+import { DEFAULT_CLIP_SECONDS, type ClipFilter } from './filters.ts';
 import { getEpisodeDuration, listEpisodes, type Episode } from './library.ts';
-
-export const CLIP_SECONDS = 5;
 
 export type Clip = {
   episode: Episode;
   start: number;
   duration: number;
+  seconds: number;
 };
 
 export class NoEpisodesError extends Error {
@@ -35,11 +34,12 @@ export async function pickRandomClip(filter: ClipFilter = {}): Promise<Clip> {
 
   const episode = candidates[Math.floor(Math.random() * candidates.length)];
   const duration = await getEpisodeDuration(episode.file);
-  const maxStart = Math.max(0, duration - CLIP_SECONDS);
+  const maxStart = Math.max(0, duration - seconds);
 
   return {
     episode,
     start: Math.random() * maxStart,
     duration,
+    seconds,
   };
 }

@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { CLIP_SECONDS, NoEpisodesError, pickRandomClip } from './media/clip.ts';
+import { NoEpisodesError, pickRandomClip } from './media/clip.ts';
 import type { Clip } from './media/clip.ts';
 import { parseClipFilter } from './media/filters.ts';
 import {
@@ -62,7 +62,7 @@ app.get('/api/clip/random', async (req, res) => {
 
   let clip: Clip;
   try {
-    clip = await pickRandomClip(parsed.filter);
+    clip = await pickRandomClip(parsed.filter, parsed.seconds);
   } catch (error) {
     if (error instanceof NoEpisodesError) {
       res.status(404).json({
@@ -95,7 +95,7 @@ app.get('/api/clip/random', async (req, res) => {
   });
 
   console.log(
-    `clip ${clipId.slice(0, 8)} -> S${clip.episode.season}E${clip.episode.episode} @ ${clip.start.toFixed(1)}s`,
+    `clip ${clipId.slice(0, 8)} -> S${clip.episode.season}E${clip.episode.episode} @ ${clip.start.toFixed(1)}s (${clip.seconds}s)`,
   );
 
   res.setHeader('Content-Type', 'video/mp4');
@@ -107,7 +107,7 @@ app.get('/api/clip/random', async (req, res) => {
     '-hide_banner', '-loglevel', 'error',
     '-ss', clip.start.toFixed(3),
     '-i', clip.episode.file,
-    '-t', String(CLIP_SECONDS),
+    '-t', String(clip.seconds),
     '-map', '0:v:0', '-map', '0:a:0',
     '-vf', 'scale=-2:720', '-pix_fmt', 'yuv420p',
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
