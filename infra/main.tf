@@ -19,7 +19,7 @@ module "vpc" {
   version = "~> 6.0"
 
   name = "my-vpc"
-  cidr = "10.0.0.0/16"
+  cidr = "10.0.0.0/16" # Defines IP range ( you'll notice subnets live in the paramaters of this )
   azs  = ["eu-west-1a", "eu-west-1b"] # Availability Zones within the eu-west-1 region
 
   private_subnets = ["10.0.1.0/24", "10.0.2.0/24"]
