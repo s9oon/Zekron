@@ -35,7 +35,9 @@ function intParam(
   return value;
 }
 
-/** Validates optional season/episode query params. Arrays are rejected. */
+/**
+ * Validates optional season/episode/seconds query params. Arrays are rejected.
+ */
 export function parseClipFilter(query: Record<string, unknown>): ParseFilterResult {
   const season = intParam(query.season, 'season', 1, MAX_SEASON);
   if (season instanceof Error) return { ok: false, message: season.message };
@@ -43,5 +45,17 @@ export function parseClipFilter(query: Record<string, unknown>): ParseFilterResu
   const episode = intParam(query.episode, 'episode', 1, MAX_EPISODE);
   if (episode instanceof Error) return { ok: false, message: episode.message };
 
-  return { ok: true, filter: { season, episode } };
+  const seconds = intParam(
+    query.seconds,
+    'seconds',
+    MIN_CLIP_SECONDS,
+    MAX_CLIP_SECONDS,
+  );
+  if (seconds instanceof Error) return { ok: false, message: seconds.message };
+
+  return {
+    ok: true,
+    filter: { season, episode },
+    seconds: seconds ?? DEFAULT_CLIP_SECONDS,
+  };
 }
