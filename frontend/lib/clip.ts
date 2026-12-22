@@ -8,6 +8,7 @@
 export type ClipFilter = {
   season?: number;
   episode?: number;
+  seconds?: number;
 };
 
 const BACKEND_URL = "http://localhost:3000";
@@ -18,6 +19,7 @@ export function clipUrl(filter: ClipFilter = {}): string {
 
   if (filter.season !== undefined) params.set("season", String(filter.season));
   if (filter.episode !== undefined) params.set("episode", String(filter.episode));
+  if (filter.seconds !== undefined) params.set("seconds", String(filter.seconds));
 
   const query = params.toString();
   return `${BACKEND_URL}/api/clip/random${query ? `?${query}` : ""}`;
