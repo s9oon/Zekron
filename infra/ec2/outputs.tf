@@ -17,3 +17,15 @@ output "ssm_session" {
 output "media_upload_hint" {
   value = "scp -r backend/episodes ec2-user@${aws_eip.backend.public_ip}:/srv/zekron/"
 }
+
+output "api_base_url" {
+  value = local.api_base_url
+}
+
+output "api_health_url" {
+  value = "${local.api_base_url}/api/health"
+}
+
+locals {
+  api_base_url = "https://${aws_api_gateway_rest_api.backend.id}.execute-api.${var.aws_region}.amazonaws.com/${aws_api_gateway_stage.prod.stage_name}"
+}
