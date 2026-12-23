@@ -22,7 +22,8 @@ export type GuessOutcome =
     }
   | { ok: false; message: string };
 
-const BACKEND_URL = "http://localhost:3000";
+const BACKEND_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
 /** Builds `/api/clip/random` with optional season/episode/seconds params. */
 export function clipUrl(filter: ClipFilter = {}): string {
