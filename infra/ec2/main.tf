@@ -122,3 +122,74 @@ resource "aws_eip_association" "backend" {
   instance_id   = aws_instance.backend.id
   allocation_id = aws_eip.backend.id
 }
+
+# ---------------------------------------------------------------------------
+# REST API: HTTPS front for the backend, proxying every path/method through.
+# ---------------------------------------------------------------------------
+
+resource "aws_api_gateway_rest_api" "backend" {
+  name        = "zekron-rest"
+  description = "HTTPS proxy to the Zekron backend on EC2"
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+}
+
+resource "aws_api_gateway_resource" "proxy" {
+  rest_api_id = aws_api_gateway_rest_api.backend.id
+  parent_id   = aws_api_gateway_rest_api.backend.root_resource_id
+  path_part   = "{proxy+}"
+}
+
+resource "aws_api_gateway_method" "any" {
+  rest_api_id   = aws_api_gateway_rest_api.backend.id
+  resource_id   = aws_api_gateway_resource.proxy.id
+  http_method   = "ANY"
+  authorization = "NONE"
+}
+
+resource "aws_api_gateway_integration" "proxy" {
+  rest_api_id             = aws_api_gateway_rest_api.backend.id
+  resource_id             = aws_api_gateway_resource.proxy.id
+  http_method             = aws_api_gateway_method.any.http_method
+  type                    = "HTTP_PROXY"
+  integration_http_method = "ANY"
+  uri                     = "http://${aws_eip.backend.public_ip}:3000/{proxy}"
+  timeout_milliseconds    = 29000
+}
+
+# A deployment is a snapshot; this trigger redeploys when the proxy changes.
+resource "aws_api_gateway_deployment" "backend" {
+  rest_api_id = aws_api_gateway_rest_api.backend.id
+
+  triggers = {
+    redeployment = sha1(jsonencode([
+      aws_api_gateway_resource.proxy.id,
+      aws_api_gateway_method.any.id,
+      aws_api_gateway_integration.proxy.id,
+    ]))
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_api_gateway_stage" "prod" {
+  rest_api_id   = aws_api_gateway_rest_api.backend.id
+  deployment_id = aws_api_gateway_deployment.backend.id
+  stage_name    = "prod"
+}
+
+# Basic protection against someone hammering the API.
+resource "aws_api_gateway_method_settings" "all" {
+  rest_api_id = aws_api_gateway_rest_api.backend.id
+  stage_name  = aws_api_gateway_stage.prod.stage_name
+  method_path = "*/*"
+
+  settings {
+    throttling_rate_limit  = 20
+    throttling_burst_limit = 40
+  }
+}
