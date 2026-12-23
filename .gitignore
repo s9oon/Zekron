@@ -9,3 +9,5 @@ episodes/
 *.tfstate.*
 *.tfvars
 crash.log
+*.tar
+*.tar.gz
