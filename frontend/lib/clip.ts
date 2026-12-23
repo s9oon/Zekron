@@ -23,7 +23,7 @@ export type GuessOutcome =
   | { ok: false; message: string };
 
 const BACKEND_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
+  "https://c03kktyyf3.execute-api.ap-southeast-2.amazonaws.com/prod";
 
 /** Builds `/api/clip/random` with optional season/episode/seconds params. */
 export function clipUrl(filter: ClipFilter = {}): string {
