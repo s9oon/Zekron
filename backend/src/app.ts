@@ -11,6 +11,8 @@ import {
   ffmpegPath,
   listEpisodes,
 } from './media/library.ts';
+import { answersHealth, closeAnswers, lookup, remember } from './game/answers.ts';
+import type { Answer } from './game/answers.ts';
 
 const app = express();
 
@@ -18,30 +20,18 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-type Answer = { season: number; episode: number; expiresAt: number };
-
-/** clipId -> answer. Server-side only, so the browser can't read it. */
-const answers = new Map<string, Answer>();
-const ANSWER_TTL_MS = 10 * 60 * 1000;
-
-function pruneAnswers(): void {
-  const now = Date.now();
-  for (const [clipId, answer] of answers) {
-    if (answer.expiresAt <= now) answers.delete(clipId);
-  }
-}
-
 app.get('/', (req, res) => {
   res.json({ msg: 'Hello World' });
 });
 
 app.get('/api/health', async (req, res) => {
-  const [episodes, ffmpeg] = await Promise.all([
+  const [episodes, ffmpeg, answers] = await Promise.all([
     listEpisodes().catch(() => []),
     ffmpegAvailable(),
+    answersHealth(),
   ]);
 
-  const ok = episodes.length > 0 && ffmpeg;
+  const ok = episodes.length > 0 && ffmpeg && answers.up;
   const seasons = [...new Set(episodes.map((episode) => episode.season))].sort();
 
   res.status(ok ? 200 : 503).json({
@@ -49,6 +39,7 @@ app.get('/api/health', async (req, res) => {
     episodes: episodes.length,
     seasons,
     ffmpeg,
+    answers,
     episodesDir: episodesDir(),
   });
 });
@@ -87,12 +78,22 @@ app.get('/api/clip/random', async (req, res) => {
   }
 
   const clipId = randomUUID();
-  pruneAnswers();
-  answers.set(clipId, {
-    season: clip.episode.season,
-    episode: clip.episode.episode,
-    expiresAt: Date.now() + ANSWER_TTL_MS,
-  });
+
+  try {
+    await remember(clipId, {
+      season: clip.episode.season,
+      episode: clip.episode.episode,
+    });
+  } catch (error) {
+    console.error('Could not store the clip answer:', error);
+    res.status(503).json({
+      error: {
+        code: 'ANSWERS_UNAVAILABLE',
+        message: 'Could not store the clip answer',
+      },
+    });
+    return;
+  }
 
   console.log(
     `clip ${clipId.slice(0, 8)} -> S${clip.episode.season}E${clip.episode.episode} @ ${clip.start.toFixed(1)}s (${clip.seconds}s)`,
@@ -153,6 +154,64 @@ app.get('/api/clip/random', async (req, res) => {
   });
 });
 
+app.post('/api/guess', async (req, res) => {
+  const body = (req.body ?? {}) as {
+    clipId?: unknown;
+    season?: unknown;
+    episode?: unknown;
+  };
+
+  const clipId = typeof body.clipId === 'string' ? body.clipId : null;
+  const season = body.season;
+  const episode = body.episode;
+
+  const valid =
+    clipId !== null &&
+    typeof season === 'number' &&
+    Number.isInteger(season) &&
+    season >= 1 &&
+    season <= 2 &&
+    typeof episode === 'number' &&
+    Number.isInteger(episode) &&
+    episode >= 1 &&
+    episode <= 12;
+
+  if (!valid) {
+    res.status(400).json({
+      error: {
+        code: 'BAD_GUESS',
+        message: 'clipId, season (1-2) and episode (1-12) are required',
+      },
+    });
+    return;
+  }
+
+  let answer: Answer | null;
+  try {
+    answer = await lookup(clipId);
+  } catch (error) {
+    console.error('Could not read the clip answer:', error);
+    res.status(503).json({
+      error: {
+        code: 'ANSWERS_UNAVAILABLE',
+        message: 'Could not read the clip answer',
+      },
+    });
+    return;
+  }
+
+  if (!answer) {
+    res.status(404).json({
+      error: { code: 'UNKNOWN_CLIP', message: 'Clip not found or expired' },
+    });
+    return;
+  }
+
+  const correct = answer.season === season && answer.episode === episode;
+
+  res.json({ correct, answer });
+});
+
 app.listen(3000, async () => {
   console.log('Backend listening on port 3000');
 
@@ -163,3 +222,11 @@ app.listen(3000, async () => {
     console.error(`could not load episodes from ${episodesDir()}:`, error);
   }
 });
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    closeAnswers()
+      .catch((error) => console.error('Could not close Redis:', error))
+      .finally(() => process.exit(0));
+  });
+}

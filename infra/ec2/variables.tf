@@ -39,3 +39,9 @@ variable "subnet_id" {
   type        = string
   default     = ""
 }
+
+variable "ami_id" {
+  description = "AMI to use. Empty resolves the latest AL2023 via SSM; set for accounts where that lookup is denied."
+  type        = string
+  default     = ""
+}

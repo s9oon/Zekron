@@ -12,15 +12,16 @@ provider "aws" {
   region = var.aws_region
 }
 
-# Latest Amazon Linux 2023 x86_64 AMI. Docker is installed by user_data.
-data "aws_ami" "al2023" {
-  most_recent = true
-  owners      = ["amazon"]
+# Latest Amazon Linux 2023 x86_64 AMI, resolved via SSM instead of
+# ec2:DescribeImages (which some org SCPs deny). Set var.ami_id to bypass
+# this lookup entirely if ssm:GetParameter is also restricted.
+data "aws_ssm_parameter" "al2023" {
+  count = var.ami_id == "" ? 1 : 0
+  name  = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-6.1-x86_64"
+}
 
-  filter {
-    name   = "name"
-    values = ["al2023-ami-*-x86_64"]
-  }
+locals {
+  ami_id = var.ami_id != "" ? var.ami_id : one(data.aws_ssm_parameter.al2023[*].value)
 }
 
 resource "aws_security_group" "backend" {
@@ -83,7 +84,7 @@ resource "aws_iam_instance_profile" "instance" {
 }
 
 resource "aws_instance" "backend" {
-  ami                    = data.aws_ami.al2023.id
+  ami                    = local.ami_id
   instance_type          = var.instance_type
   subnet_id              = var.subnet_id != "" ? var.subnet_id : null
   vpc_security_group_ids = [aws_security_group.backend.id]

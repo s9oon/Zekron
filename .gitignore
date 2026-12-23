@@ -9,5 +9,9 @@ episodes/
 *.tfstate.*
 *.tfvars
 crash.log
+tfplan
+*.tfplan
+
+# Build artefacts
 *.tar
-*.tar.gz
+zekron-backend.tar

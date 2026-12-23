@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fetchRandomClip } from "@/lib/clip";
+import { fetchRandomClip, submitGuess, type GuessOutcome } from "@/lib/clip";
 
 const SEASONS = [1, 2];
 const EPISODES = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -11,6 +11,10 @@ export default function Home() {
   const [season, setSeason] = useState("");
   const [episode, setEpisode] = useState("");
   const [seconds, setSeconds] = useState("5");
+  const [guessSeason, setGuessSeason] = useState("");
+  const [guessEpisode, setGuessEpisode] = useState("");
+  const [guess, setGuess] = useState<GuessOutcome | null>(null);
+  const [guessing, setGuessing] = useState(false);
   const [clipUrl, setClipUrl] = useState<string | null>(null);
   const [clipId, setClipId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +32,10 @@ export default function Home() {
     setError(null);
     setClipUrl(null);
     setClipId(null);
+    setGuess(null);
+    setGuessing(false);
+    setGuessSeason("");
+    setGuessEpisode("");
 
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current);
@@ -59,6 +67,19 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleGuess() {
+    if (!clipId || !guessSeason || !guessEpisode || guessing || guess) return;
+
+    setGuessing(true);
+    const outcome = await submitGuess({
+      clipId,
+      season: Number(guessSeason),
+      episode: Number(guessEpisode),
+    });
+    setGuess(outcome);
+    setGuessing(false);
   }
 
   return (
@@ -153,9 +174,77 @@ export default function Home() {
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-dashed border-black/20 p-4 dark:border-white/25">
+      <section className="flex flex-col gap-3 rounded-lg border border-black/10 p-4 dark:border-white/15">
         <h2 className="text-sm font-semibold">Guess the Episode</h2>
-        <p className="text-sm opacity-60">Selection UI coming soon.</p>
+
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="flex flex-col gap-1 text-sm">
+            Season
+            <select
+              value={guessSeason}
+              onChange={(event) => setGuessSeason(event.target.value)}
+              disabled={!clipId || guess !== null}
+              className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
+            >
+              <option value="" disabled>
+                Select
+              </option>
+              {SEASONS.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1 text-sm">
+            Episode
+            <select
+              value={guessEpisode}
+              onChange={(event) => setGuessEpisode(event.target.value)}
+              disabled={!clipId || guess !== null}
+              className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
+            >
+              <option value="" disabled>
+                Select
+              </option>
+              {EPISODES.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            type="button"
+            onClick={handleGuess}
+            disabled={
+              !clipId || !guessSeason || !guessEpisode || guessing || guess !== null
+            }
+            className="rounded bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+          >
+            {guessing ? "Checking…" : "Submit guess"}
+          </button>
+        </div>
+
+        {guess &&
+          (guess.ok ? (
+            <p
+              className={`text-sm font-medium ${
+                guess.correct
+                  ? "text-green-600 dark:text-green-400"
+                  : "text-red-600 dark:text-red-400"
+              }`}
+            >
+              {guess.correct ? "Correct — " : "Not quite — "}
+              it was S{guess.answer.season}E{guess.answer.episode}
+            </p>
+          ) : (
+            <p className="text-sm text-red-600 dark:text-red-400">
+              {guess.message}
+            </p>
+          ))}
       </section>
     </main>
   );
