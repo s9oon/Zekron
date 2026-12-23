@@ -63,7 +63,7 @@ export default function Home() {
       setClipUrl(url);
       setClipId(res.headers.get("X-Clip-Id"));
     } catch {
-      setError("Could not reach the backend. Is it running on localhost:3000?");
+      setError("Could not reach the backend");
     } finally {
       setLoading(false);
     }
