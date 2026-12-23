@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ClipPlayer } from "@/components/ClipPlayer";
+import { ClipRangeControls } from "@/components/ClipRangeControls";
+import { GuessPanel } from "@/components/GuessPanel";
 import { fetchRandomClip, submitGuess, type GuessOutcome } from "@/lib/clip";
 
 export default function Home() {
