@@ -118,7 +118,7 @@ export default function Home() {
           <select
             value={season}
             onChange={(event) => setSeason(event.target.value)}
-            className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm dark:border-white/25"
+            className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm"
           >
             <option value="">Any</option>
             {SEASONS.map((value) => (
@@ -134,7 +134,7 @@ export default function Home() {
           <select
             value={episode}
             onChange={(event) => setEpisode(event.target.value)}
-            className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm dark:border-white/25"
+            className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm"
           >
             <option value="">Any</option>
             {EPISODES.map((value) => (
@@ -150,7 +150,7 @@ export default function Home() {
           <select
             value={seconds}
             onChange={(event) => setSeconds(event.target.value)}
-            className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm dark:border-white/25"
+            className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm"
           >
             {DURATIONS.map((value) => (
               <option key={value} value={value}>
@@ -164,14 +164,14 @@ export default function Home() {
           type="button"
           onClick={loadClip}
           disabled={loading}
-          className="rounded bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+          className="rounded bg-crimson px-4 py-2 text-sm font-medium text-cream hover:bg-oxblood disabled:opacity-50"
         >
           {loading ? "Loading…" : clipUrl ? "Next clip" : "Get clip"}
         </button>
       </section>
 
       {error && (
-        <p className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
+        <p className="rounded border border-crimson bg-crimson/20 px-3 py-2 text-sm text-cream">
           {error}
         </p>
       )}
@@ -187,7 +187,7 @@ export default function Home() {
             className="w-full rounded-lg bg-black"
           />
         ) : (
-          <div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-white/25 text-sm opacity-60 dark:border-white/25">
+          <div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-cream/30 text-sm opacity-60">
             {loading ? "Cutting a clip…" : "No clip yet"}
           </div>
         )}
@@ -200,7 +200,7 @@ export default function Home() {
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-black/10 p-4 dark:border-white/15">
+      <section className="flex flex-col gap-3 rounded-lg border border-cream/20 bg-moss/30 p-4">
         <h2 className="text-sm font-semibold">Guess the Episode</h2>
 
         <div className="flex flex-wrap items-end gap-4">
@@ -210,7 +210,7 @@ export default function Home() {
               value={guessSeason}
               onChange={(event) => setGuessSeason(event.target.value)}
               disabled={!clipId || guess !== null}
-              className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
+              className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm disabled:opacity-50"
             >
               <option value="" disabled>
                 Select
@@ -229,7 +229,7 @@ export default function Home() {
               value={guessEpisode}
               onChange={(event) => setGuessEpisode(event.target.value)}
               disabled={!clipId || guess !== null}
-              className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
+              className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm disabled:opacity-50"
             >
               <option value="" disabled>
                 Select
@@ -263,7 +263,7 @@ export default function Home() {
           disabled={
             !clipId || !guessSeason || !guessEpisode || guessing || guess !== null
           }
-          className="self-start rounded bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+          className="self-start rounded bg-crimson px-4 py-2 text-sm font-medium text-cream hover:bg-oxblood disabled:opacity-50"
         >
           {guessing ? "Checking…" : "Submit guess"}
         </button>
@@ -271,16 +271,18 @@ export default function Home() {
         {guess &&
           (guess.ok ? (
             <div className="flex flex-col gap-1">
-              <p
-                className={`text-sm font-medium ${
-                  guess.points >= guess.maxPoints * 0.6
-                    ? "text-green-600 dark:text-green-400"
-                    : "text-red-600 dark:text-red-400"
-                }`}
-              >
-                Score: {guess.points} / {guess.maxPoints}
+              <p>
+                <span
+                  className={`inline-block rounded px-2 py-0.5 text-sm font-semibold ${
+                    guess.points >= guess.maxPoints * 0.6
+                      ? "bg-moss text-cream"
+                      : "bg-oxblood text-cream"
+                  }`}
+                >
+                  Score: {guess.points} / {guess.maxPoints}
+                </span>
               </p>
-              <p className="text-sm opacity-70">
+              <p className="text-sm text-cream/70">
                 {guess.correctEpisode ? "Episode correct" : "Wrong episode"}
                 {" · "}
                 {formatDistance(guess.distanceSeconds)}
@@ -290,7 +292,7 @@ export default function Home() {
               </p>
             </div>
           ) : (
-            <p className="text-sm text-red-600 dark:text-red-400">
+            <p className="text-sm text-cream">
               {guess.message}
             </p>
           ))}
