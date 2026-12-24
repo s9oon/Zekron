@@ -24,7 +24,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [extending, setExtending] = useState(false);
   const [clipSeconds, setClipSeconds] = useState(0);
-  const [jolly, setJolly] = useState(true);
+  const [jolly, setJolly] = useState(false);
   const objectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("plain", !jolly);
+    document.documentElement.classList.toggle("jolly", jolly);
   }, [jolly]);
 
   function setJollyPreference(enabled: boolean) {
