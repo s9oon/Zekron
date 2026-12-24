@@ -52,6 +52,17 @@ export async function fetchRandomClip(filter: ClipFilter = {}): Promise<Response
   return fetch(clipUrl(filter), { cache: "no-store" });
 }
 
+/** Re-cuts the same clip at a longer length (seconds additional). */
+export async function extendClip(
+  clipId: string,
+  seconds: number,
+): Promise<Response> {
+  return fetch(
+    `${BACKEND_URL}/api/clip/${clipId}/extend?seconds=${seconds}`,
+    { cache: "no-store" },
+  );
+}
+
 /** Submits a guess and returns the score, or a user-facing error message. */
 export async function submitGuess(input: GuessInput): Promise<GuessOutcome> {
   let res: Response;
