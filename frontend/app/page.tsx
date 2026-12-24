@@ -1,5 +1,3 @@
 export default function Home() {
-  return (
-    null
-  );
+  return <h1>Hello world</h1>
 }
