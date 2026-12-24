@@ -236,6 +236,10 @@ resource "aws_api_gateway_method" "any" {
   resource_id   = aws_api_gateway_resource.proxy.id
   http_method   = "ANY"
   authorization = "NONE"
+
+  request_parameters = {
+    "method.request.path.proxy" = true
+  }
 }
 
 resource "aws_api_gateway_integration" "proxy" {
@@ -246,6 +250,10 @@ resource "aws_api_gateway_integration" "proxy" {
   integration_http_method = "ANY"
   uri                     = "http://${aws_eip.backend.public_ip}:3000/{proxy}"
   timeout_milliseconds    = 29000
+
+  request_parameters = {
+    "integration.request.path.proxy" = "method.request.path.proxy"
+  }
 }
 
 # A deployment is a snapshot; this trigger redeploys when the proxy changes.
@@ -256,7 +264,9 @@ resource "aws_api_gateway_deployment" "backend" {
     redeployment = sha1(jsonencode([
       aws_api_gateway_resource.proxy.id,
       aws_api_gateway_method.any.id,
+      aws_api_gateway_method.any.request_parameters,
       aws_api_gateway_integration.proxy.id,
+      aws_api_gateway_integration.proxy.request_parameters,
     ]))
   }
 
