@@ -31,12 +31,11 @@ html.plain {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  /* App palette */
-  --color-pine: #1d351d;
-  --color-moss: #325632;
-  --color-crimson: #8b181d;
-  --color-oxblood: #6f0f11;
-  --color-cream: #e6be9a;
+  --color-pine: var(--palette-pine);
+  --color-moss: var(--palette-moss);
+  --color-crimson: var(--palette-crimson);
+  --color-oxblood: var(--palette-oxblood);
+  --color-cream: var(--palette-cream);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -52,4 +51,7 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   min-height: 100vh;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 }
