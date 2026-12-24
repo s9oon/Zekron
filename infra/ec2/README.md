@@ -45,14 +45,20 @@ terraform apply `
 
 ## 2. Upload the episodes
 
-With SSH enabled:
+Upload once to the media bucket (created by `terraform apply`):
 
 ```powershell
-scp -r ..\..\backend\episodes ec2-user@<public_ip>:/srv/zekron/
+aws s3 sync backend/episodes s3://<media_bucket>/episodes
 ```
 
-Without SSH (SSM session), use the `ssm_session` output and copy files another
-way, or temporarily open port 22.
+On every boot the instance runs `aws s3 sync s3://<bucket>/episodes /srv/zekron/episodes`
+using its read-only IAM role. To re-sync without rebooting:
+
+```powershell
+aws ssm send-command --instance-ids <instance_id> `
+  --document-name AWS-RunShellScript `
+  --parameters commands='aws s3 sync s3://<media_bucket>/episodes /srv/zekron/episodes --delete'
+```
 
 The backend rescans the folder per request, so no restart is needed after upload.
 
