@@ -6,7 +6,7 @@ import { ClipPlayer } from "@/components/ClipPlayer";
 import { ClipRangeControls } from "@/components/ClipRangeControls";
 import { GuessPanel } from "@/components/GuessPanel";
 import { JollyToggle } from "@/components/JollyToggle";
-import { fetchRandomClip, submitGuess, type GuessOutcome } from "@/lib/clip";
+import { fetchRandomClip, extendClip, submitGuess, type GuessOutcome } from "@/lib/clip";
 
 export default function Home() {
   const [season, setSeason] = useState("");
@@ -22,6 +22,8 @@ export default function Home() {
   const [clipId, setClipId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [extending, setExtending] = useState(false);
+  const [clipSeconds, setClipSeconds] = useState(0);
   const [jolly, setJolly] = useState(true);
   const objectUrlRef = useRef<string | null>(null);
 
@@ -47,6 +49,7 @@ export default function Home() {
     setClipUrl(null);
     setClipId(null);
     setDuration(0);
+    setClipSeconds(0);
     setGuess(null);
     setGuessing(false);
     setGuessSeason("");
@@ -78,6 +81,11 @@ export default function Home() {
         setDuration(clipDuration);
       }
 
+      const clipLength = Number(res.headers.get("X-Clip-Seconds"));
+      if (Number.isFinite(clipLength) && clipLength > 0) {
+        setClipSeconds(clipLength);
+      }
+
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       objectUrlRef.current = url;
@@ -103,6 +111,51 @@ export default function Home() {
 
     setGuess(outcome);
     setGuessing(false);
+  }
+
+  async function extendCurrentClip() {
+    if (!clipId || extending) return;
+
+    const extra = Number(seconds);
+    if (!Number.isFinite(extra) || extra < 1) return;
+
+    setExtending(true);
+    setError(null);
+
+    try {
+      const res = await extendClip(clipId, extra);
+
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as
+          | { error?: { message?: string } }
+          | null;
+        setError(body?.error?.message ?? `Backend returned ${res.status}`);
+        return;
+      }
+
+      const newSeconds = Number(res.headers.get("X-Clip-Seconds"));
+      const newDuration = Number(res.headers.get("X-Clip-Duration"));
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = url;
+      setClipUrl(url);
+
+      if (Number.isFinite(newSeconds) && newSeconds > 0) {
+        setClipSeconds(newSeconds);
+      }
+      if (Number.isFinite(newDuration) && newDuration > 0) {
+        setDuration(newDuration);
+      }
+
+      setGuess(null);
+      setGuessing(false);
+    } catch {
+      setError("Could not extend the clip");
+    } finally {
+      setExtending(false);
+    }
   }
 
   return (
@@ -166,8 +219,18 @@ export default function Home() {
         onEpisodeChange={setEpisode}
         onSecondsChange={setSeconds}
         onLoad={loadClip}
+        onExtend={extendCurrentClip}
         loading={loading}
+        extending={extending}
         hasClip={clipUrl !== null}
+        clipSeconds={clipSeconds}
+        canExtend={
+          clipId !== null &&
+          guess === null &&
+          !extending &&
+          clipSeconds > 0 &&
+          clipSeconds < 60
+        }
       />
 
       {error && (
