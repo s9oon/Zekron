@@ -1,5 +1,6 @@
 import { DEFAULT_CLIP_SECONDS, type ClipFilter } from './filters.ts';
 import { getEpisodeDuration, listEpisodes, type Episode } from './library.ts';
+import { getClipWindow } from './windows.ts';
 
 export type Clip = {
   episode: Episode;
@@ -37,11 +38,15 @@ export async function pickRandomClip(
 
   const episode = candidates[Math.floor(Math.random() * candidates.length)];
   const duration = await getEpisodeDuration(episode.file);
-  const maxStart = Math.max(0, duration - seconds);
+  const window = await getClipWindow(episode.file, duration, seconds);
+
+  const latestStart = Math.max(window.start, window.end - seconds);
+  const start =
+    window.start + Math.random() * Math.max(0, latestStart - window.start);
 
   return {
     episode,
-    start: Math.random() * maxStart,
+    start,
     duration,
     seconds,
   };
