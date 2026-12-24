@@ -6,6 +6,7 @@ export type ClipPlayerProps = {
   clipId: string | null;
   duration: number;
   loading: boolean;
+  jolly: boolean;
 };
 
 export function ClipPlayer({
@@ -13,6 +14,7 @@ export function ClipPlayer({
   clipId,
   duration,
   loading,
+  jolly,
 }: ClipPlayerProps) {
   return (
     <section className="flex flex-col gap-2">
@@ -32,14 +34,16 @@ export function ClipPlayer({
           </div>
         )}
 
-        <Image
-          src="/xmas-hat.png"
-          alt=""
-          width={144}
-          height={144}
-          priority
-          className="pointer-events-none absolute -right-4 -top-7 z-10 w-24 select-none drop-shadow-lg md:w-32"
-        />
+        {jolly && (
+          <Image
+            src="/xmas-hat.png"
+            alt=""
+            width={144}
+            height={144}
+            priority
+            className="pointer-events-none absolute -right-4 -top-7 z-10 w-24 select-none drop-shadow-lg md:w-32"
+          />
+        )}
       </div>
 
       {clipId && (
