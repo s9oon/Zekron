@@ -13,6 +13,7 @@ import {
 } from './media/library.ts';
 import { answersHealth, closeAnswers, lookup, remember } from './game/answers.ts';
 import type { Answer } from './game/answers.ts';
+import { scoreGuess } from './game/scoring.ts';
 
 const app = express();
 
@@ -83,6 +84,9 @@ app.get('/api/clip/random', async (req, res) => {
     await remember(clipId, {
       season: clip.episode.season,
       episode: clip.episode.episode,
+      start: clip.start,
+      seconds: clip.seconds,
+      duration: clip.duration,
     });
   } catch (error) {
     console.error('Could not store the clip answer:', error);
@@ -102,7 +106,12 @@ app.get('/api/clip/random', async (req, res) => {
   res.setHeader('Content-Type', 'video/mp4');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Clip-Id', clipId);
-  res.setHeader('Access-Control-Expose-Headers', 'X-Clip-Id');
+  res.setHeader('X-Clip-Duration', clip.duration.toFixed(3));
+  res.setHeader('X-Clip-Seconds', String(clip.seconds));
+  res.setHeader(
+    'Access-Control-Expose-Headers',
+    'X-Clip-Id, X-Clip-Duration, X-Clip-Seconds',
+  );
 
   const ffmpeg = spawn(ffmpegPath(), [
     '-hide_banner', '-loglevel', 'error',
@@ -159,11 +168,13 @@ app.post('/api/guess', async (req, res) => {
     clipId?: unknown;
     season?: unknown;
     episode?: unknown;
+    position?: unknown;
   };
 
   const clipId = typeof body.clipId === 'string' ? body.clipId : null;
   const season = body.season;
   const episode = body.episode;
+  const position = body.position;
 
   const valid =
     clipId !== null &&
