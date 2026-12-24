@@ -1,5 +1,7 @@
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    null
+    <html>
+      <body>{children}</body>
+    </html>
   );
 }
