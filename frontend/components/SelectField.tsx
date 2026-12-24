@@ -28,7 +28,7 @@ export function SelectField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
-        className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
+        className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm text-cream disabled:opacity-50"
       >
         {placeholder !== undefined && (
           <option value="" disabled={placeholderDisabled}>

@@ -1,7 +1,7 @@
 # EC2 deployment (single instance)
 
-One EC2 box running Docker + the backend image. Media lives on the instance's
-EBS volume; there is no S3 dependency.
+One EC2 box running Docker + the backend image. Episode files live in S3 and
+are synced to the instance's EBS volume on every boot.
 
 ## Cost (eu-west-1, on-demand, approximate)
 
@@ -32,6 +32,7 @@ Useful variables:
 | `ssh_cidr` | `""` | e.g. `203.0.113.5/32`; empty = no SSH |
 | `backend_image` | `""` | image to pull/run at boot; empty = Docker only |
 | `subnet_id` | `""` | empty = default VPC |
+| `media_bucket_name` | `""` | empty = `zekron-media-<account-id>` |
 
 Example with SSH from your current IP and an image:
 
@@ -44,14 +45,20 @@ terraform apply `
 
 ## 2. Upload the episodes
 
-With SSH enabled:
+Upload once to the media bucket (created by `terraform apply`):
 
 ```powershell
-scp -r ..\..\backend\episodes ec2-user@<public_ip>:/srv/zekron/
+aws s3 sync backend/episodes s3://<media_bucket>/episodes
 ```
 
-Without SSH (SSM session), use the `ssm_session` output and copy files another
-way, or temporarily open port 22.
+On every boot the instance runs `aws s3 sync s3://<bucket>/episodes /srv/zekron/episodes`
+using its read-only IAM role. To re-sync without rebooting:
+
+```powershell
+aws ssm send-command --instance-ids <instance_id> `
+  --document-name AWS-RunShellScript `
+  --parameters commands='aws s3 sync s3://<media_bucket>/episodes /srv/zekron/episodes --delete'
+```
 
 The backend rescans the folder per request, so no restart is needed after upload.
 

@@ -6,9 +6,16 @@ dnf install -y docker
 systemctl enable --now docker
 usermod -aG docker ec2-user
 
-# Media lives here; upload episodes into this folder with scp or from SSM.
+# Media lives here; the S3 sync below fills it on every boot.
 mkdir -p /srv/zekron/episodes
 chown -R ec2-user:ec2-user /srv/zekron
+
+if command -v aws >/dev/null 2>&1; then
+  # Instance role has read-only access to the episodes prefix.
+  aws s3 sync "s3://${media_bucket}/episodes" /srv/zekron/episodes --delete
+else
+  echo "aws CLI not found; skipping media sync from s3://${media_bucket}" >&2
+fi
 
 %{ if image != "" ~}
 # Start the backend container (requires the image to be pullable from here).

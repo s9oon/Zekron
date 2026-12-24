@@ -45,3 +45,9 @@ variable "ami_id" {
   type        = string
   default     = ""
 }
+
+variable "media_bucket_name" {
+  description = "S3 bucket for episode files. Empty uses zekron-media-<account-id>."
+  type        = string
+  default     = ""
+}
