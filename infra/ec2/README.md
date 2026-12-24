@@ -1,7 +1,7 @@
 # EC2 deployment (single instance)
 
-One EC2 box running Docker + the backend image. Media lives on the instance's
-EBS volume; there is no S3 dependency.
+One EC2 box running Docker + the backend image. Episode files live in S3 and
+are synced to the instance's EBS volume on every boot.
 
 ## Cost (eu-west-1, on-demand, approximate)
 
