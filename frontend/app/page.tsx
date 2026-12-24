@@ -27,7 +27,6 @@ export default function Home() {
   const [guessEpisode, setGuessEpisode] = useState("");
   const [guessPosition, setGuessPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [totalPoints, setTotalPoints] = useState(0);
   const [guess, setGuess] = useState<GuessOutcome | null>(null);
   const [guessing, setGuessing] = useState(false);
   const [clipUrl, setClipUrl] = useState<string | null>(null);
@@ -102,10 +101,6 @@ export default function Home() {
       position: guessPosition,
     });
 
-    if (outcome.ok) {
-      setTotalPoints((previous) => previous + outcome.points);
-    }
-
     setGuess(outcome);
     setGuessing(false);
   }
@@ -115,9 +110,6 @@ export default function Home() {
       <header className="flex flex-wrap items-baseline gap-2">
         <h1 className="text-2xl font-semibold">Guess the Episode</h1>
         <p className="text-sm opacity-70">Pick the Timeframe</p>
-        <span className="ml-auto text-sm font-medium">
-          Total: {totalPoints} pts
-        </span>
       </header>
 
       <section className="flex flex-wrap items-end gap-4">
@@ -286,7 +278,7 @@ export default function Home() {
                     : "text-red-600 dark:text-red-400"
                 }`}
               >
-                +{guess.points} / {guess.maxPoints} points
+                Score: {guess.points} / {guess.maxPoints}
               </p>
               <p className="text-sm opacity-70">
                 {guess.correctEpisode ? "Episode correct" : "Wrong episode"}

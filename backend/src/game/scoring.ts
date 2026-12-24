@@ -21,7 +21,6 @@ export type Score = {
 };
 
 const BASE_POINTS = 5000;
-const BASE_CLIP_SECONDS = 5;
 
 /** Every guess scores at least this much, so a wrong episode is never zero. */
 const MIN_POINTS = 25;
@@ -36,17 +35,13 @@ const EPISODE_DECAY = 2;
 const SEASON_PENALTY = 6;
 
 /**
- * Points for a guess. Both axes count, so a wrong episode still scores:
- * 50% of the weight is episode proximity, 50% is timestamp proximity.
- * Longer clips are easier, so their maximum points are lower.
+ * Points for a guess, out of 5000. Both axes count, so a wrong episode still
+ * scores: 50% of the weight is episode proximity, 50% is timestamp proximity.
+ * Longer clips are naturally easier because the "inside the clip" window is
+ * wider, which lifts the time factor without changing the maximum.
  */
 export function scoreGuess(guess: Guess, answer: ClipAnswer): Score {
-  const maxPoints = Math.min(
-    BASE_POINTS,
-    Math.round(
-      BASE_POINTS * Math.sqrt(BASE_CLIP_SECONDS / Math.max(1, answer.seconds)),
-    ),
-  );
+  const maxPoints = BASE_POINTS;
 
   const episodeGap =
     Math.abs(guess.episode - answer.episode) +
