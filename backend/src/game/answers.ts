@@ -3,6 +3,9 @@ import { createClient } from 'redis';
 export type Answer = {
   season: number;
   episode: number;
+  start: number;
+  seconds: number;
+  duration: number;
 };
 
 /** How long a clip stays guessable. Redis expires it automatically. */
@@ -84,10 +87,22 @@ export async function lookup(clipId: string): Promise<Answer | null> {
 
   try {
     const parsed = JSON.parse(raw) as Partial<Answer>;
-    if (typeof parsed.season !== 'number' || typeof parsed.episode !== 'number') {
+    if (
+      typeof parsed.season !== 'number' ||
+      typeof parsed.episode !== 'number' ||
+      typeof parsed.start !== 'number' ||
+      typeof parsed.seconds !== 'number' ||
+      typeof parsed.duration !== 'number'
+    ) {
       return null;
     }
-    return { season: parsed.season, episode: parsed.episode };
+    return {
+      season: parsed.season,
+      episode: parsed.episode,
+      start: parsed.start,
+      seconds: parsed.seconds,
+      duration: parsed.duration,
+    };
   } catch {
     return null;
   }
