@@ -32,6 +32,10 @@ export default function Home() {
     if (stored !== null) setJolly(stored === "true");
   }, []);
 
+  useEffect(() => {
+    document.documentElement.classList.toggle("plain", !jolly);
+  }, [jolly]);
+
   function setJollyPreference(enabled: boolean) {
     setJolly(enabled);
     window.localStorage.setItem("jolly", String(enabled));
