@@ -12,6 +12,8 @@ provider "aws" {
   region = var.aws_region
 }
 
+data "aws_caller_identity" "current" {}
+
 # Latest Amazon Linux 2023 x86_64 AMI, resolved via SSM instead of
 # ec2:DescribeImages (which some org SCPs deny). Set var.ami_id to bypass
 # this lookup entirely if ssm:GetParameter is also restricted.
@@ -83,6 +85,92 @@ resource "aws_iam_instance_profile" "instance" {
   role = aws_iam_role.instance.name
 }
 
+# ---------------------------------------------------------------------------
+# Media bucket: durable copy of the episode files. The instance syncs it to
+# local disk on boot, so replacing the instance doesn't mean re-uploading 6 GB.
+# ---------------------------------------------------------------------------
+
+locals {
+  media_bucket_name = var.media_bucket_name != "" ? var.media_bucket_name : "zekron-media-${data.aws_caller_identity.current.account_id}"
+}
+
+resource "aws_s3_bucket" "media" {
+  bucket        = local.media_bucket_name
+  force_destroy = true
+
+  tags = {
+    Name = "zekron-media"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "media" {
+  bucket = aws_s3_bucket.media.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "media" {
+  bucket = aws_s3_bucket.media.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "media" {
+  bucket = aws_s3_bucket.media.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "media" {
+  bucket = aws_s3_bucket.media.id
+
+  rule {
+    id     = "expire-old-versions"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "media_read" {
+  name = "zekron-media-read"
+  role = aws_iam_role.instance.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = [aws_s3_bucket.media.arn]
+        Condition = {
+          StringLike = {
+            "s3:prefix" = ["episodes/*"]
+          }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["${aws_s3_bucket.media.arn}/episodes/*"]
+      }
+    ]
+  })
+}
+
 resource "aws_instance" "backend" {
   ami                    = local.ami_id
   instance_type          = var.instance_type
@@ -92,7 +180,8 @@ resource "aws_instance" "backend" {
   key_name               = var.key_name != "" ? var.key_name : null
 
   user_data = templatefile("${path.module}/user-data.sh.tftpl", {
-    image = var.backend_image
+    image        = var.backend_image
+    media_bucket = local.media_bucket_name
   })
   user_data_replace_on_change = true
 
