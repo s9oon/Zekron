@@ -55,8 +55,15 @@ export type Episode = {
   file: string;
 };
 
+export type Chapter = {
+  start: number;
+  end: number;
+  title: string | null;
+};
+
 const EPISODE_PATTERN = /S(\d{1,2})E(\d{1,2})/i;
 const durationCache = new Map<string, number>();
+const chapterCache = new Map<string, Chapter[]>();
 
 async function walk(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -117,4 +124,41 @@ export async function getEpisodeDuration(file: string): Promise<number> {
 
   durationCache.set(file, duration);
   return duration;
+}
+
+/** Container chapters, used to exclude openings/endings from clip selection. */
+export async function getEpisodeChapters(file: string): Promise<Chapter[]> {
+  const cached = chapterCache.get(file);
+  if (cached) return cached;
+
+  const { stdout } = await execFileAsync(ffprobePath(), [
+    '-v', 'error',
+    '-show_chapters',
+    '-of', 'json',
+    file,
+  ], { timeout: 15_000 });
+
+  const parsed = JSON.parse(stdout) as {
+    chapters?: Array<{
+      start_time?: string;
+      end_time?: string;
+      tags?: { title?: string };
+    }>;
+  };
+
+  const chapters: Chapter[] = (parsed.chapters ?? [])
+    .map((chapter) => ({
+      start: Number.parseFloat(chapter.start_time ?? '0'),
+      end: Number.parseFloat(chapter.end_time ?? '0'),
+      title: chapter.tags?.title ?? null,
+    }))
+    .filter(
+      (chapter) =>
+        Number.isFinite(chapter.start) &&
+        Number.isFinite(chapter.end) &&
+        chapter.end > chapter.start,
+    );
+
+  chapterCache.set(file, chapters);
+  return chapters;
 }
