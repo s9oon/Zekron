@@ -185,13 +185,17 @@ app.post('/api/guess', async (req, res) => {
     typeof episode === 'number' &&
     Number.isInteger(episode) &&
     episode >= 1 &&
-    episode <= 12;
+    episode <= 12 &&
+    typeof position === 'number' &&
+    Number.isFinite(position) &&
+    position >= 0;
 
   if (!valid) {
     res.status(400).json({
       error: {
         code: 'BAD_GUESS',
-        message: 'clipId, season (1-2) and episode (1-12) are required',
+        message:
+          'clipId, season (1-2), episode (1-12) and position (seconds) are required',
       },
     });
     return;
@@ -218,9 +222,31 @@ app.post('/api/guess', async (req, res) => {
     return;
   }
 
-  const correct = answer.season === season && answer.episode === episode;
+  if (position > answer.duration) {
+    res.status(400).json({
+      error: {
+        code: 'BAD_GUESS',
+        message: 'position is past the end of the episode',
+      },
+    });
+    return;
+  }
 
-  res.json({ correct, answer });
+  const score = scoreGuess({ season, episode, position }, answer);
+
+  res.json({
+    points: score.points,
+    maxPoints: score.maxPoints,
+    distanceSeconds: score.distanceSeconds,
+    insideClip: score.insideClip,
+    correctEpisode: score.correctEpisode,
+    answer: {
+      season: answer.season,
+      episode: answer.episode,
+      position: answer.start,
+      duration: answer.duration,
+    },
+  });
 });
 
 app.listen(3000, async () => {
