@@ -124,111 +124,19 @@ export default function Home() {
         loading={loading}
       />
 
-        {clipId && (
-          <p className="text-xs opacity-50">
-            clip {clipId.slice(0, 8)}
-            {duration > 0 ? ` · episode length ${formatTime(duration)}` : ""}
-          </p>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-3 rounded-lg border border-cream/20 bg-moss/30 p-4">
-        <h2 className="text-sm font-semibold">Guess the Episode</h2>
-
-        <div className="flex flex-wrap items-end gap-4">
-          <label className="flex flex-col gap-1 text-sm">
-            Season
-            <select
-              value={guessSeason}
-              onChange={(event) => setGuessSeason(event.target.value)}
-              disabled={!clipId || guess !== null}
-              className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm disabled:opacity-50"
-            >
-              <option value="" disabled>
-                Select
-              </option>
-              {SEASONS.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-sm">
-            Episode
-            <select
-              value={guessEpisode}
-              onChange={(event) => setGuessEpisode(event.target.value)}
-              disabled={!clipId || guess !== null}
-              className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm disabled:opacity-50"
-            >
-              <option value="" disabled>
-                Select
-              </option>
-              {EPISODES.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label className="flex flex-col gap-1 text-sm">
-          Timestamp: {formatTime(guessPosition)}
-          <input
-            type="range"
-            min={0}
-            max={Math.max(1, Math.floor(duration))}
-            step={1}
-            value={guessPosition}
-            onChange={(event) => setGuessPosition(Number(event.target.value))}
-            disabled={!clipId || guess !== null}
-            className="w-full accent-foreground disabled:opacity-50"
-          />
-        </label>
-
-        <button
-          type="button"
-          onClick={handleGuess}
-          disabled={
-            !clipId || !guessSeason || !guessEpisode || guessing || guess !== null
-          }
-          className="self-start rounded bg-crimson px-4 py-2 text-sm font-medium text-cream hover:bg-oxblood disabled:opacity-50"
-        >
-          {guessing ? "Checking…" : "Submit guess"}
-        </button>
-
-        {guess &&
-          (guess.ok ? (
-            <div className="flex flex-col gap-1">
-              <p>
-                <span
-                  className={`inline-block rounded px-2 py-0.5 text-sm font-semibold ${
-                    guess.points >= guess.maxPoints * 0.6
-                      ? "bg-moss text-cream"
-                      : "bg-oxblood text-cream"
-                  }`}
-                >
-                  Score: {guess.points} / {guess.maxPoints}
-                </span>
-              </p>
-              <p className="text-sm text-cream/70">
-                {guess.correctEpisode ? "Episode correct" : "Wrong episode"}
-                {" · "}
-                {formatDistance(guess.distanceSeconds)}
-                {" · it was S"}
-                {guess.answer.season}E{guess.answer.episode} at{" "}
-                {formatTime(guess.answer.position)}
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-cream">
-              {guess.message}
-            </p>
-          ))}
-      </section>
+      <GuessPanel
+        clipId={clipId}
+        duration={duration}
+        season={guessSeason}
+        episode={guessEpisode}
+        position={guessPosition}
+        onSeasonChange={setGuessSeason}
+        onEpisodeChange={setGuessEpisode}
+        onPositionChange={setGuessPosition}
+        onSubmit={handleGuess}
+        guessing={guessing}
+        result={guess}
+      />
     </main>
   );
 }
