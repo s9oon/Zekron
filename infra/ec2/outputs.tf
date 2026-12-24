@@ -14,8 +14,12 @@ output "ssm_session" {
   value = "aws ssm start-session --target ${aws_instance.backend.id}"
 }
 
+output "media_bucket" {
+  value = aws_s3_bucket.media.bucket
+}
+
 output "media_upload_hint" {
-  value = "scp -r backend/episodes ec2-user@${aws_eip.backend.public_ip}:/srv/zekron/"
+  value = "aws s3 sync backend/episodes s3://${aws_s3_bucket.media.bucket}/episodes"
 }
 
 output "api_base_url" {
