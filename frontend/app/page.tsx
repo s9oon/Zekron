@@ -1,23 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ClipPlayer } from "@/components/ClipPlayer";
+import { ClipRangeControls } from "@/components/ClipRangeControls";
+import { GuessPanel } from "@/components/GuessPanel";
 import { fetchRandomClip, submitGuess, type GuessOutcome } from "@/lib/clip";
-
-const SEASONS = [1, 2];
-const EPISODES = Array.from({ length: 12 }, (_, index) => index + 1);
-const DURATIONS = [3, 5, 10, 15, 20, 30, 45, 60];
-
-function formatTime(totalSeconds: number): string {
-  const seconds = Math.max(0, Math.round(totalSeconds));
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-function formatDistance(seconds: number): string {
-  if (seconds === 0) return "inside the clip";
-  const minutes = Math.floor(seconds / 60);
-  return minutes > 0 ? `${minutes}m ${seconds % 60}s off` : `${seconds}s off`;
-}
 
 export default function Home() {
   const [season, setSeason] = useState("");
@@ -112,63 +99,17 @@ export default function Home() {
         <p className="text-sm opacity-70">Pick the Timeframe</p>
       </header>
 
-      <section className="flex flex-wrap items-end gap-4">
-        <label className="flex flex-col gap-1 text-sm">
-          Season
-          <select
-            value={season}
-            onChange={(event) => setSeason(event.target.value)}
-            className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm"
-          >
-            <option value="">Any</option>
-            {SEASONS.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1 text-sm">
-          Episode
-          <select
-            value={episode}
-            onChange={(event) => setEpisode(event.target.value)}
-            className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm"
-          >
-            <option value="">Any</option>
-            {EPISODES.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1 text-sm">
-          Duration
-          <select
-            value={seconds}
-            onChange={(event) => setSeconds(event.target.value)}
-            className="rounded border border-cream/30 bg-moss/50 px-3 py-2 text-sm"
-          >
-            {DURATIONS.map((value) => (
-              <option key={value} value={value}>
-                {value}s
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <button
-          type="button"
-          onClick={loadClip}
-          disabled={loading}
-          className="rounded bg-crimson px-4 py-2 text-sm font-medium text-cream hover:bg-oxblood disabled:opacity-50"
-        >
-          {loading ? "Loading…" : clipUrl ? "Next clip" : "Get clip"}
-        </button>
-      </section>
+      <ClipRangeControls
+        season={season}
+        episode={episode}
+        seconds={seconds}
+        onSeasonChange={setSeason}
+        onEpisodeChange={setEpisode}
+        onSecondsChange={setSeconds}
+        onLoad={loadClip}
+        loading={loading}
+        hasClip={clipUrl !== null}
+      />
 
       {error && (
         <p className="rounded border border-crimson bg-crimson/20 px-3 py-2 text-sm text-cream">
@@ -176,21 +117,12 @@ export default function Home() {
         </p>
       )}
 
-      <section className="flex flex-col gap-2">
-        {clipUrl ? (
-          <video
-            key={clipUrl}
-            src={clipUrl}
-            controls
-            autoPlay
-            loop
-            className="w-full rounded-lg bg-black"
-          />
-        ) : (
-          <div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-cream/30 text-sm opacity-60">
-            {loading ? "Cutting a clip…" : "No clip yet"}
-          </div>
-        )}
+      <ClipPlayer
+        clipUrl={clipUrl}
+        clipId={clipId}
+        duration={duration}
+        loading={loading}
+      />
 
         {clipId && (
           <p className="text-xs opacity-50">
