@@ -118,7 +118,7 @@ export default function Home() {
           <select
             value={season}
             onChange={(event) => setSeason(event.target.value)}
-            className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm dark:border-white/25"
+            className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm dark:border-white/25"
           >
             <option value="">Any</option>
             {SEASONS.map((value) => (
@@ -134,7 +134,7 @@ export default function Home() {
           <select
             value={episode}
             onChange={(event) => setEpisode(event.target.value)}
-            className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm dark:border-white/25"
+            className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm dark:border-white/25"
           >
             <option value="">Any</option>
             {EPISODES.map((value) => (
@@ -150,7 +150,7 @@ export default function Home() {
           <select
             value={seconds}
             onChange={(event) => setSeconds(event.target.value)}
-            className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm dark:border-white/25"
+            className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm dark:border-white/25"
           >
             {DURATIONS.map((value) => (
               <option key={value} value={value}>
@@ -187,7 +187,7 @@ export default function Home() {
             className="w-full rounded-lg bg-black"
           />
         ) : (
-          <div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-black/20 text-sm opacity-60 dark:border-white/25">
+          <div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-white/25 text-sm opacity-60 dark:border-white/25">
             {loading ? "Cutting a clip…" : "No clip yet"}
           </div>
         )}
@@ -210,7 +210,7 @@ export default function Home() {
               value={guessSeason}
               onChange={(event) => setGuessSeason(event.target.value)}
               disabled={!clipId || guess !== null}
-              className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
+              className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
             >
               <option value="" disabled>
                 Select
@@ -229,7 +229,7 @@ export default function Home() {
               value={guessEpisode}
               onChange={(event) => setGuessEpisode(event.target.value)}
               disabled={!clipId || guess !== null}
-              className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
+              className="rounded border border-white/25 bg-transparent px-3 py-2 text-sm disabled:opacity-50 dark:border-white/25"
             >
               <option value="" disabled>
                 Select
