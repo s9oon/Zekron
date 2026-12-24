@@ -249,17 +249,6 @@ export default function Home() {
               ))}
             </select>
           </label>
-
-          <button
-            type="button"
-            onClick={handleGuess}
-            disabled={
-              !clipId || !guessSeason || !guessEpisode || guessing || guess !== null
-            }
-            className="rounded bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
-          >
-            {guessing ? "Checking…" : "Submit guess"}
-          </button>
         </div>
 
         <label className="flex flex-col gap-1 text-sm">
