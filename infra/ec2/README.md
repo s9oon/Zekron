@@ -32,6 +32,7 @@ Useful variables:
 | `ssh_cidr` | `""` | e.g. `203.0.113.5/32`; empty = no SSH |
 | `backend_image` | `""` | image to pull/run at boot; empty = Docker only |
 | `subnet_id` | `""` | empty = default VPC |
+| `media_bucket_name` | `""` | empty = `zekron-media-<account-id>` |
 
 Example with SSH from your current IP and an image:
 
