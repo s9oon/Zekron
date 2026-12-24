@@ -7,12 +7,27 @@ const SEASONS = [1, 2];
 const EPISODES = Array.from({ length: 12 }, (_, index) => index + 1);
 const DURATIONS = [3, 5, 10, 15, 20, 30, 45, 60];
 
+function formatTime(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function formatDistance(seconds: number): string {
+  if (seconds === 0) return "inside the clip";
+  const minutes = Math.floor(seconds / 60);
+  return minutes > 0 ? `${minutes}m ${seconds % 60}s off` : `${seconds}s off`;
+}
+
 export default function Home() {
   const [season, setSeason] = useState("");
   const [episode, setEpisode] = useState("");
   const [seconds, setSeconds] = useState("5");
   const [guessSeason, setGuessSeason] = useState("");
   const [guessEpisode, setGuessEpisode] = useState("");
+  const [guessPosition, setGuessPosition] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [totalPoints, setTotalPoints] = useState(0);
   const [guess, setGuess] = useState<GuessOutcome | null>(null);
   const [guessing, setGuessing] = useState(false);
   const [clipUrl, setClipUrl] = useState<string | null>(null);
@@ -32,10 +47,12 @@ export default function Home() {
     setError(null);
     setClipUrl(null);
     setClipId(null);
+    setDuration(0);
     setGuess(null);
     setGuessing(false);
     setGuessSeason("");
     setGuessEpisode("");
+    setGuessPosition(0);
 
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current);
@@ -55,6 +72,11 @@ export default function Home() {
           | null;
         setError(body?.error?.message ?? `Backend returned ${res.status}`);
         return;
+      }
+
+      const clipDuration = Number(res.headers.get("X-Clip-Duration"));
+      if (Number.isFinite(clipDuration) && clipDuration > 0) {
+        setDuration(clipDuration);
       }
 
       const blob = await res.blob();
@@ -77,16 +99,25 @@ export default function Home() {
       clipId,
       season: Number(guessSeason),
       episode: Number(guessEpisode),
+      position: guessPosition,
     });
+
+    if (outcome.ok) {
+      setTotalPoints((previous) => previous + outcome.points);
+    }
+
     setGuess(outcome);
     setGuessing(false);
   }
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-6 py-10">
-      <header className="flex flex-col gap-1">
+      <header className="flex flex-wrap items-baseline gap-2">
         <h1 className="text-2xl font-semibold">Guess the Episode</h1>
         <p className="text-sm opacity-70">Pick the Timeframe</p>
+        <span className="ml-auto text-sm font-medium">
+          Total: {totalPoints} pts
+        </span>
       </header>
 
       <section className="flex flex-wrap items-end gap-4">
@@ -170,7 +201,10 @@ export default function Home() {
         )}
 
         {clipId && (
-          <p className="text-xs opacity-50">clip {clipId.slice(0, 8)}</p>
+          <p className="text-xs opacity-50">
+            clip {clipId.slice(0, 8)}
+            {duration > 0 ? ` · episode length ${formatTime(duration)}` : ""}
+          </p>
         )}
       </section>
 
@@ -228,18 +262,52 @@ export default function Home() {
           </button>
         </div>
 
+        <label className="flex flex-col gap-1 text-sm">
+          Timestamp: {formatTime(guessPosition)}
+          <input
+            type="range"
+            min={0}
+            max={Math.max(1, Math.floor(duration))}
+            step={1}
+            value={guessPosition}
+            onChange={(event) => setGuessPosition(Number(event.target.value))}
+            disabled={!clipId || guess !== null}
+            className="w-full accent-foreground disabled:opacity-50"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={handleGuess}
+          disabled={
+            !clipId || !guessSeason || !guessEpisode || guessing || guess !== null
+          }
+          className="self-start rounded bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+        >
+          {guessing ? "Checking…" : "Submit guess"}
+        </button>
+
         {guess &&
           (guess.ok ? (
-            <p
-              className={`text-sm font-medium ${
-                guess.correct
-                  ? "text-green-600 dark:text-green-400"
-                  : "text-red-600 dark:text-red-400"
-              }`}
-            >
-              {guess.correct ? "Correct — " : "Not quite — "}
-              it was S{guess.answer.season}E{guess.answer.episode}
-            </p>
+            <div className="flex flex-col gap-1">
+              <p
+                className={`text-sm font-medium ${
+                  guess.points >= guess.maxPoints * 0.6
+                    ? "text-green-600 dark:text-green-400"
+                    : "text-red-600 dark:text-red-400"
+                }`}
+              >
+                +{guess.points} / {guess.maxPoints} points
+              </p>
+              <p className="text-sm opacity-70">
+                {guess.correctEpisode ? "Episode correct" : "Wrong episode"}
+                {" · "}
+                {formatDistance(guess.distanceSeconds)}
+                {" · it was S"}
+                {guess.answer.season}E{guess.answer.episode} at{" "}
+                {formatTime(guess.answer.position)}
+              </p>
+            </div>
           ) : (
             <p className="text-sm text-red-600 dark:text-red-400">
               {guess.message}
