@@ -93,7 +93,16 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-6 py-10">
+    <main className="relative mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-6 py-10">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 -left-14 hidden w-12 bg-[url('/tensil-vertical.png')] bg-repeat-y bg-center bg-[length:100%_auto] opacity-90 xl:block"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 -right-14 hidden w-12 bg-[url('/tensil-vertical.png')] bg-repeat-y bg-center bg-[length:100%_auto] opacity-90 xl:block"
+      />
+
       <header className="flex flex-wrap items-baseline gap-2">
         <h1 className="text-2xl font-semibold">Guess the Episode</h1>
         <p className="text-sm opacity-70">Pick the Timeframe</p>
