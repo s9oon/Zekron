@@ -96,11 +96,11 @@ export default function Home() {
     <main className="relative mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-6 py-10">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 -left-14 hidden w-12 bg-[url('/tensil-vertical.png')] bg-repeat-y bg-center bg-[length:100%_auto] opacity-90 xl:block"
+        className="pointer-events-none absolute inset-y-0 -left-24 hidden w-24 bg-[url('/tensil-vertical.png')] bg-repeat-y bg-center bg-[length:100%_auto] xl:block"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 -right-14 hidden w-12 bg-[url('/tensil-vertical.png')] bg-repeat-y bg-center bg-[length:100%_auto] opacity-90 xl:block"
+        className="pointer-events-none absolute inset-y-0 -right-24 hidden w-24 bg-[url('/tensil-vertical.png')] bg-repeat-y bg-center bg-[length:100%_auto] xl:block"
       />
 
       <header className="flex flex-wrap items-baseline gap-2">
