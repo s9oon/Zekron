@@ -12,13 +12,23 @@ export type GuessInput = {
   clipId: string;
   season: number;
   episode: number;
+  position: number;
 };
 
 export type GuessOutcome =
   | {
       ok: true;
-      correct: boolean;
-      answer: { season: number; episode: number };
+      points: number;
+      maxPoints: number;
+      distanceSeconds: number;
+      insideClip: boolean;
+      correctEpisode: boolean;
+      answer: {
+        season: number;
+        episode: number;
+        position: number;
+        duration: number;
+      };
     }
   | { ok: false; message: string };
 
@@ -42,7 +52,7 @@ export async function fetchRandomClip(filter: ClipFilter = {}): Promise<Response
   return fetch(clipUrl(filter), { cache: "no-store" });
 }
 
-/** Submits a guess and returns the outcome, or a user-facing error message. */
+/** Submits a guess and returns the score, or a user-facing error message. */
 export async function submitGuess(input: GuessInput): Promise<GuessOutcome> {
   let res: Response;
 
@@ -59,18 +69,44 @@ export async function submitGuess(input: GuessInput): Promise<GuessOutcome> {
 
   const body = (await res.json().catch(() => null)) as
     | {
-        correct?: boolean;
-        answer?: { season: number; episode: number };
+        points?: number;
+        maxPoints?: number;
+        distanceSeconds?: number;
+        insideClip?: boolean;
+        correctEpisode?: boolean;
+        answer?: {
+          season: number;
+          episode: number;
+          position: number;
+          duration: number;
+        };
         error?: { message?: string };
       }
     | null;
 
-  if (!res.ok || !body || typeof body.correct !== "boolean" || !body.answer) {
+  if (
+    !res.ok ||
+    !body ||
+    typeof body.points !== "number" ||
+    typeof body.maxPoints !== "number" ||
+    typeof body.distanceSeconds !== "number" ||
+    typeof body.insideClip !== "boolean" ||
+    typeof body.correctEpisode !== "boolean" ||
+    body.answer === undefined
+  ) {
     return {
       ok: false,
       message: body?.error?.message ?? `Backend returned ${res.status}`,
     };
   }
 
-  return { ok: true, correct: body.correct, answer: body.answer };
+  return {
+    ok: true,
+    points: body.points,
+    maxPoints: body.maxPoints,
+    distanceSeconds: body.distanceSeconds,
+    insideClip: body.insideClip,
+    correctEpisode: body.correctEpisode,
+    answer: body.answer,
+  };
 }
