@@ -3,6 +3,28 @@
 :root {
   --background: #1d351d;
   --foreground: #e6be9a;
+
+  --palette-pine: #1d351d;
+  --palette-moss: #325632;
+  --palette-crimson: #8b181d;
+  --palette-oxblood: #6f0f11;
+  --palette-cream: #e6be9a;
+
+  --wallpaper: url("/the-better-background.png");
+}
+
+/* Jolly off: plain monochrome theme, no wallpaper. */
+html.plain {
+  --background: #0a0a0a;
+  --foreground: #f5f5f5;
+
+  --palette-pine: #0a0a0a;
+  --palette-moss: #1f1f1f;
+  --palette-crimson: #2e2e2e;
+  --palette-oxblood: #404040;
+  --palette-cream: #f5f5f5;
+
+  --wallpaper: none;
 }
 
 @theme inline {
