@@ -194,13 +194,6 @@ export default function Home() {
               height={339}
               className="h-auto w-full -scale-x-100"
             />
-            <Image
-              src="/pointer-annotation.png"
-              alt=""
-              width={630}
-              height={467}
-              className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-[210%] max-w-none -translate-x-[71.6%] -translate-y-[63%] select-none"
-            />
           </div>
         </>
       )}
