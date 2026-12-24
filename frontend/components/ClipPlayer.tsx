@@ -35,10 +35,10 @@ export function ClipPlayer({
         <Image
           src="/xmas-hat.png"
           alt=""
-          width={96}
-          height={96}
+          width={144}
+          height={144}
           priority
-          className="pointer-events-none absolute -right-3 -top-5 z-10 w-16 select-none drop-shadow-lg md:w-20"
+          className="pointer-events-none absolute -right-4 -top-7 z-10 w-24 select-none drop-shadow-lg md:w-32"
         />
       </div>
 
