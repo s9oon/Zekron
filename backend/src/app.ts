@@ -6,5 +6,6 @@ const app: Express = express();
 
 app.use(router);
 app.use(cors());
+app.use(router);
 
 app.listen(3000);
