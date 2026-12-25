@@ -18,7 +18,8 @@ router.get('/api/clip', (req, res) => {
     return;
   }
 
-  const request: ClipRequest = { ...parsed.filter, seconds: parsed.seconds };
+  const request: ClipRequest = parsed.request;
 
   console.log(request);
+  res.json(request);
 });
