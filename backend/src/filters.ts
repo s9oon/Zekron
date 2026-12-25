@@ -1,10 +1,7 @@
-export type ClipFilter = {
-  season?: number;
-  episode?: number;
-};
+import type { ClipRequest } from './types.ts';
 
 export type ParseFilterResult =
-  | { ok: true; filter: ClipFilter; seconds: number }
+  | { ok: true; request: ClipRequest }
   | { ok: false; message: string };
 
 export const DEFAULT_CLIP_SECONDS = 5;
@@ -55,7 +52,6 @@ export function parseClipFilter(query: Record<string, unknown>): ParseFilterResu
 
   return {
     ok: true,
-    filter: { season, episode },
-    seconds: seconds ?? DEFAULT_CLIP_SECONDS,
+    request: { season, episode, seconds: seconds ?? DEFAULT_CLIP_SECONDS },
   };
 }

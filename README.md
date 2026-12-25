@@ -1,3 +1,1 @@
-This will be a NextJS frontend, with a ExpressJS backend. Very simple app, mostly to practise AWS ecosystem :)
-
-Actually a successful project... HOWEVER! The BackendUrl is hardcoded, and the deployment process is still a bit of a nightmare...
+This rewrite lowkey gonna be a nightmare... Fuck me
