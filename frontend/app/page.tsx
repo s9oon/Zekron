@@ -1,3 +1,5 @@
+import ClipPicker from "@/components/ClipReqeust"
+
 export default function Home() {
-  return <h1>Hello world</h1>
+  return <ClipPicker />;
 }
