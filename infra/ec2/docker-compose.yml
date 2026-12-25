@@ -1,0 +1,27 @@
+name: zekron
+
+services:
+  backend:
+    image: ghcr.io/s9oon/zekron-backend:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      REDIS_URL: redis://redis:6379
+      EPISODES_DIR: /media
+    volumes:
+      - ./episodes:/media:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Answers are short-lived (10 min TTL), so no persistence needed.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
