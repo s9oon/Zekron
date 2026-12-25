@@ -1,3 +1,4 @@
+// This is what the client asks
 export type ClipRequest = {            // validated, numbers, no strings
   season?: number;
   episode?: number;
