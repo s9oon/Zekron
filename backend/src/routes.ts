@@ -21,5 +21,4 @@ router.get('/api/clip', (req, res) => {
   const request: ClipRequest = { ...parsed.filter, seconds: parsed.seconds };
 
   console.log(request);
-  res.json(request);
 });
