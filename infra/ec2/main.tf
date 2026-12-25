@@ -39,3 +39,6 @@ resource "aws_instance" "backend" {
     Name = "zekron-backend"
   }
 }
+
+# TODO: make the API gateway
+# TODO: Consider factoring variables and versions into seperate terraform files
