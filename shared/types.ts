@@ -1,7 +1,7 @@
 // Shared between the Express backend and the Next.js frontend.
 
 /** Shows available in the media library (keep in sync with the folders under EPISODES_DIR). */
-export const SHOWS = ['zekron'] as const;
+export const SHOWS = [] as const;
 export type Show = (typeof SHOWS)[number];
 
 export type ClipRequest = {
