@@ -1,14 +1,31 @@
 import { Router, type Request, type Response } from 'express';
-import type { Clip, ClipRequest } from './types.ts';
+import type { Clip, ClipRequest, ShowListResponse } from './types.ts';
 import { parseClipFilter } from './filters.ts';
 import { pickRandomClip, NoEpisodesError } from './clip.ts';
 import { rememberAnswer } from './answer.ts';
 import { streamClip } from './stream.ts';
+import { listShows } from './episodes.ts';
 
 export const router = Router();
 
 router.get('/', (req: Request, res: Response) => {
   res.send('Hello World!');
+});
+
+// Which shows are available in the media library?
+router.get('/api/shows', async (req, res) => {
+  try {
+    const body: ShowListResponse = { shows: await listShows() };
+    res.json(body);
+  } catch (error) {
+    console.error('Could not list shows:', error);
+    res.status(503).json({
+      error: {
+        code: 'MEDIA_TOOLING',
+        message: 'The episodes directory is not available',
+      },
+    });
+  }
 });
 
 // Contruct a ClipReqeust from the URL query

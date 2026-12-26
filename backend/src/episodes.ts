@@ -94,16 +94,6 @@ export async function listEpisodes(): Promise<Episode[]> {
   );
 }
 
-/** Every show folder directly under EPISODES_DIR. */
-export async function listShows(): Promise<string[]> {
-  const entries = await readdir(EPISODES_DIR, { withFileTypes: true });
-
-  return entries
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
-    .map((entry) => entry.name)
-    .sort();
-}
-
 /** Duration in seconds, via ffprobe, cached per file. */
 export async function getEpisodeDuration(file: string): Promise<number> {
   const cached = durationCache.get(file);
