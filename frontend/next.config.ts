@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    // Allows importing the repo-level shared/ types from outside frontend/.
+    root: path.resolve(process.cwd(), ".."),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
