@@ -9,6 +9,7 @@ const EPISODES = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export default function ClipPicker() {
   // Use state for the queury parameters, then let JSX below handle the values
+  const [show, setShow] = useState<Show | ''>('');
   const [season, setSeason] = useState('');
   const [episode, setEpisode] = useState('');
   const [seconds, setSeconds] = useState('5');
