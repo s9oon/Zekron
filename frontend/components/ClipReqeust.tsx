@@ -24,6 +24,7 @@ export default function ClipPicker() {
     }
 
     const params = new URLSearchParams();
+    if (show !== '') params.set('show', show);
     if (season !== '') params.set('season', season);
     if (episode !== '') params.set('episode', episode);
     params.set('seconds', seconds);
@@ -38,6 +39,22 @@ export default function ClipPicker() {
 
   return (
     <form onSubmit={loadClip}>
+      {/* The show selection */}
+      <label>
+        Show
+        <select
+          value={show}
+          onChange={(e) => setShow(e.target.value as Show | '')}
+        >
+          <option value="">Any</option>
+          {SHOWS.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </label>
+
       {/* The season selection */}
       <label>
         Season
