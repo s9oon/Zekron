@@ -10,6 +10,7 @@ const EPISODES_DIR =
   process.env.EPISODES_DIR ?? path.resolve(import.meta.dirname, '../episodes');
 
 export type Episode = {
+  show: string;
   season: number;
   episode: number;
   file: string;
@@ -43,28 +44,64 @@ async function walk(dir: string): Promise<string[]> {
   return files;
 }
 
+/** First whole number in a segment, e.g. "S01" / "Season 1" -> 1. */
+function firstNumber(text: string): number | null {
+  const match = text.match(/\d+/);
+  if (!match) return null;
+
+  const value = Number(match[0]);
+  return Number.isInteger(value) && value >= 1 ? value : null;
+}
+
+/** Episode number from an SxxEyy filename, or a leading number like "03". */
+function episodeNumber(text: string): number | null {
+  const match = text.match(EPISODE_PATTERN);
+  if (match) return Number(match[2]);
+
+  const leading = text.match(/^(\d+)/);
+  return leading ? Number(leading[1]) : null;
+}
+
 /**
- * Every episode file under EPISODES_DIR, parsed from its SxxEyy filename.
- * Files without an SxxEyy (NCOP/NCED extras) are ignored.
+ * Every episode file under EPISODES_DIR, laid out as
+ * <show>/<season>/<episode-file>. Shows are the first path segment, seasons
+ * the second. Files that don't parse are ignored.
  */
 export async function listEpisodes(): Promise<Episode[]> {
   const files = await walk(EPISODES_DIR);
   const episodes: Episode[] = [];
 
   for (const file of files) {
-    const match = path.basename(file).match(EPISODE_PATTERN);
-    if (!match) continue;
+    const segments = path.relative(EPISODES_DIR, file).split(path.sep);
+    if (segments.length < 3) continue;
 
-    episodes.push({
-      season: Number(match[1]),
-      episode: Number(match[2]),
-      file,
-    });
+    const show = segments[0];
+    const season = firstNumber(segments[1]);
+    const base = path.parse(file).name;
+    const episode =
+      segments.length >= 4 ? episodeNumber(segments[2]) : episodeNumber(base);
+
+    if (!show || season === null || episode === null) continue;
+
+    episodes.push({ show, season, episode, file });
   }
 
   return episodes.sort(
-    (a, b) => a.season - b.season || a.episode - b.episode,
+    (a, b) =>
+      a.show.localeCompare(b.show) ||
+      a.season - b.season ||
+      a.episode - b.episode,
   );
+}
+
+/** Every show folder directly under EPISODES_DIR. */
+export async function listShows(): Promise<string[]> {
+  const entries = await readdir(EPISODES_DIR, { withFileTypes: true });
+
+  return entries
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map((entry) => entry.name)
+    .sort();
 }
 
 /** Duration in seconds, via ffprobe, cached per file. */
