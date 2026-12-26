@@ -1,19 +1,54 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import { SHOWS, type Show } from '../../shared/types';
+import { LIBRARY } from '../../shared/library.generated';
 
 const BackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:3000';
 
-const SEASONS = [1, 2];
-const EPISODES = Array.from({ length: 12 }, (_, i) => i + 1);
+const SHOWS = LIBRARY.map((entry) => entry.show);
+
+/** Seasons available for the chosen show, or every show when it is "Any". */
+function seasonOptions(show: string): number[] {
+  const shows = LIBRARY.filter((entry) => show === '' || entry.show === show);
+
+  return [
+    ...new Set(shows.flatMap((entry) => entry.seasons.map((s) => s.season))),
+  ].sort((a, b) => a - b);
+}
+
+/** Episodes available for the chosen show/season, "Any" meaning no constraint. */
+function episodeOptions(show: string, season: string): number[] {
+  const shows = LIBRARY.filter((entry) => show === '' || entry.show === show);
+
+  const episodes = shows.flatMap((entry) =>
+    entry.seasons
+      .filter((s) => season === '' || s.season === Number(season))
+      .flatMap((s) => s.episodes),
+  );
+
+  return [...new Set(episodes)].sort((a, b) => a - b);
+}
 
 export default function ClipPicker() {
   // Use state for the queury parameters, then let JSX below handle the values
-  const [show, setShow] = useState<Show | ''>('');
+  const [show, setShow] = useState('');
   const [season, setSeason] = useState('');
   const [episode, setEpisode] = useState('');
   const [seconds, setSeconds] = useState('5');
   const [result, setResult] = useState('');
+
+  const seasons = seasonOptions(show);
+  const episodes = episodeOptions(show, season);
+
+  function changeShow(value: string) {
+    setShow(value);
+    setSeason('');
+    setEpisode('');
+  }
+
+  function changeSeason(value: string) {
+    setSeason(value);
+    setEpisode('');
+  }
 
   async function loadClip(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,10 +77,7 @@ export default function ClipPicker() {
       {/* The show selection */}
       <label>
         Show
-        <select
-          value={show}
-          onChange={(e) => setShow(e.target.value as Show | '')}
-        >
+        <select value={show} onChange={(e) => changeShow(e.target.value)}>
           <option value="">Any</option>
           {SHOWS.map((value) => (
             <option key={value} value={value}>
@@ -55,12 +87,12 @@ export default function ClipPicker() {
         </select>
       </label>
 
-      {/* The season selection */}
+      {/* The season selection, derived from the generated media library */}
       <label>
         Season
-        <select value={season} onChange={(e) => setSeason(e.target.value)}>
+        <select value={season} onChange={(e) => changeSeason(e.target.value)}>
           <option value="">Any</option>
-          {SEASONS.map((value) => (
+          {seasons.map((value) => (
             <option key={value} value={String(value)}>
               {value}
             </option>
@@ -68,12 +100,12 @@ export default function ClipPicker() {
         </select>
       </label>
 
-       {/* The episode selection */}
+      {/* The episode selection, derived from show + season */}
       <label>
         Episode
         <select value={episode} onChange={(e) => setEpisode(e.target.value)}>
           <option value="">Any</option>
-          {EPISODES.map((value) => (
+          {episodes.map((value) => (
             <option key={value} value={String(value)}>
               {value}
             </option>
