@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import type { Clip, ClipRequest, ShowListResponse } from './types.ts';
+import type { Clip, ClipRequest } from './types.ts';
 import { parseClipFilter } from './filters.ts';
 import { pickRandomClip, NoEpisodesError } from './clip.ts';
 import { rememberAnswer } from './answer.ts';
