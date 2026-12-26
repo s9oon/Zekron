@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --watch src/app.ts",
     "start": "node src/app.ts",
+    "generate:library": "node scripts/generate-library.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
