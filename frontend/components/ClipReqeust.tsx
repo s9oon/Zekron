@@ -1,5 +1,6 @@
 'use client';
 import { useState, type FormEvent } from 'react';
+import { SHOWS, type Show } from '../../shared/types';
 
 const BackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:3000';
 
@@ -8,6 +9,7 @@ const EPISODES = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export default function ClipPicker() {
   // Use state for the queury parameters, then let JSX below handle the values
+  const [show, setShow] = useState<Show | ''>('');
   const [season, setSeason] = useState('');
   const [episode, setEpisode] = useState('');
   const [seconds, setSeconds] = useState('5');
@@ -22,6 +24,7 @@ export default function ClipPicker() {
     }
 
     const params = new URLSearchParams();
+    if (show !== '') params.set('show', show);
     if (season !== '') params.set('season', season);
     if (episode !== '') params.set('episode', episode);
     params.set('seconds', seconds);
@@ -36,6 +39,22 @@ export default function ClipPicker() {
 
   return (
     <form onSubmit={loadClip}>
+      {/* The show selection */}
+      <label>
+        Show
+        <select
+          value={show}
+          onChange={(e) => setShow(e.target.value as Show | '')}
+        >
+          <option value="">Any</option>
+          {SHOWS.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </label>
+
       {/* The season selection */}
       <label>
         Season

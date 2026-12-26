@@ -1,0 +1,5 @@
+{
+  "name": "@zekron/shared",
+  "private": true,
+  "type": "module"
+}
