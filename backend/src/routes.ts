@@ -4,7 +4,6 @@ import { parseClipFilter } from './filters.ts';
 import { pickRandomClip, NoEpisodesError } from './clip.ts';
 import { rememberAnswer } from './answer.ts';
 import { streamClip } from './stream.ts';
-import { listShows } from './episodes.ts';
 
 export const router = Router();
 
@@ -55,6 +54,7 @@ router.get('/api/clip', async (req, res) => {
 
   try {
     await rememberAnswer(clip.clipId, {
+      show: clip.show,
       season: clip.season,
       episode: clip.episode,
       start: clip.start,
@@ -73,7 +73,7 @@ router.get('/api/clip', async (req, res) => {
   }
 
   console.log(
-    `clip ${clip.clipId.slice(0, 8)} -> S${clip.season}E${clip.episode} @ ${clip.start.toFixed(1)}s (${clip.seconds}s)`,
+    `clip ${clip.clipId.slice(0, 8)} -> ${clip.show} S${clip.season}E${clip.episode} @ ${clip.start.toFixed(1)}s (${clip.seconds}s)`,
   );
 
   streamClip(res, clip);
