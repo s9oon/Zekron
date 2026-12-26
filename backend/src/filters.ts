@@ -8,15 +8,12 @@ export const DEFAULT_CLIP_SECONDS = 5;
 export const MIN_CLIP_SECONDS = 1;
 export const MAX_CLIP_SECONDS = 60;
 
-const MAX_SEASON = 2;
-const MAX_EPISODE = 12;
-
 /** Returns the value, undefined for absent, or an Error for invalid input. */
 function intParam(
   raw: unknown,
   name: string,
   min: number,
-  max: number,
+  max?: number,
 ): number | undefined | Error {
   if (raw === undefined) return undefined;
 
@@ -25,21 +22,48 @@ function intParam(
   }
 
   const value = Number(raw);
-  if (value < min || value > max) {
-    return new Error(`${name} must be between ${min} and ${max}`);
+  if (value < min || (max !== undefined && value > max)) {
+    return new Error(
+      max !== undefined
+        ? `${name} must be between ${min} and ${max}`
+        : `${name} must be at least ${min}`,
+    );
+  }
+
+  return value;
+}
+
+/** Returns the single string value, undefined for absent, or an Error. */
+function stringParam(
+  raw: unknown,
+  name: string,
+): string | undefined | Error {
+  if (raw === undefined) return undefined;
+
+  if (typeof raw !== 'string') {
+    return new Error(`${name} must be a single value`);
+  }
+
+  const value = raw.trim();
+  if (value === '') {
+    return new Error(`${name} must not be empty`);
   }
 
   return value;
 }
 
 /**
- * Validates optional season/episode/seconds query params. Arrays are rejected.
+ * Validates optional show/season/episode/seconds query params. Arrays are rejected.
+ * Season/episode have no upper bound here; the library decides what exists.
  */
 export function parseClipFilter(query: Record<string, unknown>): ParseFilterResult {
-  const season = intParam(query.season, 'season', 1, MAX_SEASON);
+  const show = stringParam(query.show, 'show');
+  if (show instanceof Error) return { ok: false, message: show.message };
+
+  const season = intParam(query.season, 'season', 1);
   if (season instanceof Error) return { ok: false, message: season.message };
 
-  const episode = intParam(query.episode, 'episode', 1, MAX_EPISODE);
+  const episode = intParam(query.episode, 'episode', 1);
   if (episode instanceof Error) return { ok: false, message: episode.message };
 
   const seconds = intParam(
@@ -52,6 +76,6 @@ export function parseClipFilter(query: Record<string, unknown>): ParseFilterResu
 
   return {
     ok: true,
-    request: { season, episode, seconds: seconds ?? DEFAULT_CLIP_SECONDS },
+    request: { show, season, episode, seconds: seconds ?? DEFAULT_CLIP_SECONDS },
   };
 }

@@ -18,6 +18,7 @@ export async function pickRandomClip(request: ClipRequest): Promise<Clip> {
 
   const candidates = episodes.filter(
     (candidate) =>
+      (request.show === undefined || candidate.show === request.show) &&
       (request.season === undefined || candidate.season === request.season) &&
       (request.episode === undefined || candidate.episode === request.episode),
   );
@@ -36,6 +37,7 @@ export async function pickRandomClip(request: ClipRequest): Promise<Clip> {
   return {
     clipId: randomUUID(),
     file: episode.file,
+    show: episode.show,
     season: episode.season,
     episode: episode.episode,
     start,
