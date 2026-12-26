@@ -7,7 +7,7 @@ const execFileAsync = promisify(execFile);
 
 /** Folder holding the episode files. Override in containers with EPISODES_DIR. */
 const EPISODES_DIR =
-  process.env.EPISODES_DIR ?? path.resolve(import.meta.dirname, '../episodes');
+  process.env.EPISODES_DIR ?? path.resolve(import.meta.dirname, '../media');
 
 export type Episode = {
   show: string;
