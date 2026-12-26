@@ -1,5 +1,6 @@
 'use client';
 import { useState, type FormEvent } from 'react';
+import { SHOWS, type Show } from '../../shared/types';
 
 const BackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:3000';
 
