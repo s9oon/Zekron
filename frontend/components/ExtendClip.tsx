@@ -6,14 +6,12 @@ export type ExtendClipProps = {
   clipId: string | null;
   clipSeconds: number | null;
   onExtended: (videoUrl: string, seconds: number) => void;
-  onError: (message: string) => void;
 };
 
 export function ExtendClip({
   clipId,
   clipSeconds,
   onExtended,
-  onError,
 }: ExtendClipProps) {
   const [amount, setAmount] = useState('5');
   const [extending, setExtending] = useState(false);
