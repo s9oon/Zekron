@@ -31,9 +31,10 @@ data "aws_ami" "ubuntu" {
   owners = ["099720109477"] # Canonical
 }
 
-resource "aws_instance" "backend" {
-  ami           = data.aws_ami.ubuntu.id
-  instance_type = "t3.micro"
+# A stable public IP: the API Gateway integration URL embeds it, so it must not
+# change when the instance is stopped/started or replaced.
+resource "aws_eip" "backend" {
+  domain = "vpc"
 
   tags = {
     Name = "zekron-backend"
