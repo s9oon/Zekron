@@ -181,7 +181,6 @@ export default function ClipPicker() {
         clipId={clipId}
         clipSeconds={clipSeconds}
         onExtended={handleExtended}
-        onError={setResult}
       />
 
       <pre>{result}</pre>
