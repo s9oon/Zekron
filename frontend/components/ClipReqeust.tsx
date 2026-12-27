@@ -102,7 +102,6 @@ export default function ClipPicker() {
     } finally {
       setLoading(false);
     }
-    setResult(await res.text());   // later: this becomes a video URL/stream
   }
 
   return (
