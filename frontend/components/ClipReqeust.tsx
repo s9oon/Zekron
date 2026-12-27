@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { LIBRARY } from '../../shared/library.generated';
 
 const BackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:3000';
+const MAX_CLIP_SECONDS = 60;
 
 const SHOWS = LIBRARY.map((entry) => entry.show);
 
