@@ -1,9 +1,10 @@
 import { Router, type Request, type Response } from 'express';
-import type { Clip, ClipRequest } from './types.ts';
-import { parseClipFilter } from './filters.ts';
+import type { Answer, Clip, ClipRequest } from './types.ts';
+import { parseClipFilter, MAX_CLIP_SECONDS } from './filters.ts';
 import { pickRandomClip, NoEpisodesError } from './clip.ts';
-import { rememberAnswer } from './answer.ts';
+import { rememberAnswer, lookupAnswer } from './answer.ts';
 import { streamClip } from './stream.ts';
+import { listEpisodes, type Episode } from './episodes.ts';
 
 export const router = Router();
 
@@ -77,4 +78,121 @@ router.get('/api/clip', async (req, res) => {
   );
 
   streamClip(res, clip);
+});
+
+// Re-stream the same clip, a bit longer. The clip id is the only thing the
+// client needs to send; the episode and start point come from the stored answer.
+router.get('/api/clip/:clipId/extend', async (req, res) => {
+  const clipId = req.params.clipId;
+  const rawSeconds = req.query.seconds;
+  const extra = typeof rawSeconds === 'string' ? Number(rawSeconds) : NaN;
+
+  if (!Number.isInteger(extra) || extra < 1 || extra > MAX_CLIP_SECONDS) {
+    res.status(400).json({
+      error: {
+        code: 'BAD_FILTER',
+        message: `seconds must be between 1 and ${MAX_CLIP_SECONDS}`,
+      },
+    });
+    return;
+  }
+
+  let answer: Answer | null;
+  try {
+    answer = await lookupAnswer(clipId);
+  } catch (error) {
+    console.error('Could not read the clip answer:', error);
+    res.status(503).json({
+      error: {
+        code: 'ANSWERS_UNAVAILABLE',
+        message: 'Could not read the clip answer',
+      },
+    });
+    return;
+  }
+
+  if (!answer) {
+    res.status(404).json({
+      error: { code: 'UNKNOWN_CLIP', message: 'Clip not found or expired' },
+    });
+    return;
+  }
+
+  const seconds = Math.min(MAX_CLIP_SECONDS, answer.seconds + extra);
+  if (seconds <= answer.seconds) {
+    res.status(400).json({
+      error: {
+        code: 'MAX_DURATION',
+        message: `Clip is already ${MAX_CLIP_SECONDS}s long`,
+      },
+    });
+    return;
+  }
+
+  let episodes: Episode[];
+  try {
+    episodes = await listEpisodes();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') {
+      res.status(503).json({
+        error: {
+          code: 'MEDIA_TOOLING',
+          message: 'The episodes directory is not available',
+        },
+      });
+    } else {
+      console.error('Could not load the episode library:', error);
+      res.status(500).json({
+        error: { code: 'CLIP_FAILED', message: 'Could not find the episode' },
+      });
+    }
+    return;
+  }
+
+  const episode = episodes.find(
+    (candidate) =>
+      candidate.show === answer.show &&
+      candidate.season === answer.season &&
+      candidate.episode === answer.episode,
+  );
+
+  if (!episode) {
+    res.status(404).json({
+      error: { code: 'NO_EPISODES', message: 'Episode file not found' },
+    });
+    return;
+  }
+
+  // Near the end of an episode, pull the start back so the longer cut still fits.
+  const start = Math.min(answer.start, Math.max(0, answer.duration - seconds));
+  const updated: Answer = { ...answer, start, seconds };
+
+  try {
+    await rememberAnswer(clipId, updated);
+  } catch (error) {
+    console.error('Could not store the extended clip answer:', error);
+    res.status(503).json({
+      error: {
+        code: 'ANSWERS_UNAVAILABLE',
+        message: 'Could not store the extended clip answer',
+      },
+    });
+    return;
+  }
+
+  console.log(
+    `extend ${clipId.slice(0, 8)} -> ${answer.show} S${answer.season}E${answer.episode} @ ${start.toFixed(1)}s (${seconds}s)`,
+  );
+
+  streamClip(res, {
+    clipId,
+    file: episode.file,
+    show: episode.show,
+    season: episode.season,
+    episode: episode.episode,
+    start,
+    seconds,
+    duration: answer.duration,
+  });
 });
