@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LIBRARY } from '../../shared/library.generated';
-
-const BackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:3000';
-const MAX_CLIP_SECONDS = 60;
+import { ClipPlayer } from '@/components/ClipPlayer';
+import { ExtendClip } from '@/components/ExtendClip';
+import { BackendUrl, MAX_CLIP_SECONDS } from '@/lib/backend';
 
 const SHOWS = LIBRARY.map((entry) => entry.show);
 
@@ -38,6 +38,7 @@ export default function ClipPicker() {
   const [result, setResult] = useState('');
   const [clipId, setClipId] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [clipSeconds, setClipSeconds] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
 
   const seasons = seasonOptions(show);
@@ -61,6 +62,12 @@ export default function ClipPicker() {
     setEpisode('');
   }
 
+  function handleExtended(url: string, newSeconds: number) {
+    setResult('');
+    setVideoUrl(url);
+    setClipSeconds(newSeconds);
+  }
+
   async function loadClip(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -78,6 +85,7 @@ export default function ClipPicker() {
     setLoading(true);
     setResult('');
     setClipId(null);
+    setClipSeconds(null);
     setVideoUrl(null);
 
     try {
@@ -95,8 +103,12 @@ export default function ClipPicker() {
         return;
       }
 
+      const secondsHeader = res.headers.get('X-Clip-Seconds');
+      const newSeconds = secondsHeader === null ? Number.NaN : Number(secondsHeader);
       const blob = await res.blob();
+
       setClipId(id);
+      if (Number.isFinite(newSeconds)) setClipSeconds(newSeconds);
       setVideoUrl(URL.createObjectURL(blob));
     } catch (error) {
       setResult(error instanceof Error ? error.message : 'Could not load clip');
@@ -152,7 +164,7 @@ export default function ClipPicker() {
         <input
           type="number"
           min={1}
-          max={60}
+          max={MAX_CLIP_SECONDS}
           value={seconds}
           onChange={(e) => setSeconds(e.target.value)}
         />
@@ -163,14 +175,14 @@ export default function ClipPicker() {
         {loading ? 'Loading…' : 'Load clip'}
       </button>
 
-      {videoUrl && (
-        <video
-          src={videoUrl}
-          controls
-          autoPlay
-          data-clip-id={clipId ?? undefined}
-        />
-      )}
+      <ClipPlayer videoUrl={videoUrl} clipId={clipId} loading={loading} />
+
+      <ExtendClip
+        clipId={clipId}
+        clipSeconds={clipSeconds}
+        onExtended={handleExtended}
+        onError={setResult}
+      />
 
       <pre>{result}</pre>
     </form>
