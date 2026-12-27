@@ -1,5 +1,5 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { LIBRARY } from '../../shared/library.generated';
 
 const BackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:3000';
@@ -35,9 +35,19 @@ export default function ClipPicker() {
   const [episode, setEpisode] = useState('');
   const [seconds, setSeconds] = useState('5');
   const [result, setResult] = useState('');
+  const [clipId, setClipId] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const seasons = seasonOptions(show);
   const episodes = episodeOptions(show, season);
+
+  // Free the previous clip's blob URL when it changes or the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+    };
+  }, [videoUrl]);
 
   function changeShow(value: string) {
     setShow(value);
@@ -64,12 +74,34 @@ export default function ClipPicker() {
     if (episode !== '') params.set('episode', episode);
     params.set('seconds', seconds);
 
-    const res = await fetch(`${BackendUrl}/api/clip?${params}`);
-    if (!res.ok) {
-      setResult(`Error ${res.status}: ${await res.text()}`);
-      return;
+    setLoading(true);
+    setResult('');
+    setClipId(null);
+    setVideoUrl(null);
+
+    try {
+      const res = await fetch(`${BackendUrl}/api/clip?${params}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        setResult(`Error ${res.status}: ${await res.text()}`);
+        return;
+      }
+
+      const id = res.headers.get('X-Clip-Id');
+      if (!id) {
+        setResult('Server did not return a clip id');
+        return;
+      }
+
+      const blob = await res.blob();
+      setClipId(id);
+      setVideoUrl(URL.createObjectURL(blob));
+    } catch (error) {
+      setResult(error instanceof Error ? error.message : 'Could not load clip');
+    } finally {
+      setLoading(false);
     }
-    setResult(await res.text());   // later: this becomes a video URL/stream
   }
 
   return (
@@ -126,7 +158,19 @@ export default function ClipPicker() {
       </label>
 
       {/* Load clip, pretty self explainatory */}
-      <button type="submit">Load clip</button>
+      <button type="submit" disabled={loading}>
+        {loading ? 'Loading…' : 'Load clip'}
+      </button>
+
+      {videoUrl && (
+        <video
+          src={videoUrl}
+          controls
+          autoPlay
+          data-clip-id={clipId ?? undefined}
+        />
+      )}
+
       <pre>{result}</pre>
     </form>
   );
