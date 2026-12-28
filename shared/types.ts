@@ -26,7 +26,7 @@ export type GuessInput = {
   show: string;
   season: number;
   episode: number;
-  position: number; // seconds into the episode
+  position: number; // seconds into the episode // this may be dead
 };
 
 export type GuessOutcome = {
