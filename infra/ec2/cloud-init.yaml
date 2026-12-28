@@ -1,0 +1,27 @@
+#cloud-config
+# First-boot bootstrap for the Zekron EC2 instance.
+# Wire into Terraform with: user_data = file("${path.module}/cloud-init.yaml")
+
+package_update: true
+
+packages:
+  - ca-certificates
+  - curl
+  - git
+
+runcmd:
+  # The Ubuntu AMI has no Docker. This installs Docker Engine + the compose plugin.
+  - [ sh, -c, "curl -fsSL https://get.docker.com | sh" ]
+  - [ systemctl, enable, --now, docker ]
+  - [ usermod, -aG, docker, ubuntu ]
+
+  # Grab the repo (compose lives in infra/EC2) and make the media mount point.
+  # Media itself is not in git; sync it separately (S3 or rsync).
+  - [ sh, -c, "git clone https://github.com/s9oon/Zekron.git /srv/zekron" ]
+  - [ sh, -c, "mkdir -p /srv/zekron/infra/EC2/episodes" ]
+
+  # Starts backend + Redis. The backend image must be pullable from GHCR
+  # (make the package public, or log in separately).
+  - [ sh, -c, "cd /srv/zekron/infra/EC2 && docker compose pull && docker compose up -d" ]
+
+# TODO: Do the S3 bucket upload or sum
