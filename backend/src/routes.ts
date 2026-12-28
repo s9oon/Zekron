@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import type { Answer, Clip, ClipRequest } from './types.ts';
+import type { Answer, Clip, ClipRequest, GuessInput } from './types.ts';
 import { parseClipFilter, MAX_CLIP_SECONDS } from './filters.ts';
 import { pickRandomClip, NoEpisodesError } from './clip.ts';
 import { rememberAnswer, lookupAnswer } from './answer.ts';
@@ -194,5 +194,17 @@ router.get('/api/clip/:clipId/extend', async (req, res) => {
     start,
     seconds,
     duration: answer.duration,
+  });
+});
+
+// POST /api/guess
+router.post('/api/guess', (req: Request, res: Response) => {
+  const guess = req.body as GuessInput;
+  console.log('guess body:', guess);
+
+  // TODO: validate the body, lookupAnswer(guess.clipId), scoreGuess, respond.
+
+  res.status(501).json({
+    error: { code: 'NOT_IMPLEMENTED', message: 'Guessing is not implemented yet' },
   });
 });
