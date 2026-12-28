@@ -1,5 +1,11 @@
 import { Router, type Request, type Response } from 'express';
-import type { Answer, Clip, ClipRequest } from './types.ts';
+import type {
+  Answer,
+  Clip,
+  ClipRequest,
+  GuessInput,
+  GuessOutcome,
+} from './types.ts';
 import { parseClipFilter, MAX_CLIP_SECONDS } from './filters.ts';
 import { pickRandomClip, NoEpisodesError } from './clip.ts';
 import { rememberAnswer, lookupAnswer } from './answer.ts';
@@ -195,4 +201,86 @@ router.get('/api/clip/:clipId/extend', async (req, res) => {
     seconds,
     duration: answer.duration,
   });
+});
+
+type ParsedGuess =
+  | { ok: true; guess: GuessInput }
+  | { ok: false; message: string };
+
+function parseGuess(body: unknown): ParsedGuess {
+  if (typeof body !== 'object' || body === null) {
+    return { ok: false, message: 'Guess must be a JSON object' };
+  }
+
+  const raw = body as Record<string, unknown>;
+  const { clipId, show, season, episode, position } = raw;
+
+  if (typeof clipId !== 'string' || clipId === '') {
+    return { ok: false, message: 'clipId is required' };
+  }
+  if (typeof show !== 'string' || show === '') {
+    return { ok: false, message: 'show is required' };
+  }
+  if (typeof season !== 'number' || !Number.isInteger(season) || season < 1) {
+    return { ok: false, message: 'season must be a whole number of at least 1' };
+  }
+  if (typeof episode !== 'number' || !Number.isInteger(episode) || episode < 1) {
+    return { ok: false, message: 'episode must be a whole number of at least 1' };
+  }
+
+  return {
+    ok: true,
+    guess: {
+      clipId,
+      show,
+      season,
+      episode,
+      // Unused for now (only the episode is checked), but kept in the payload.
+      position: typeof position === 'number' ? position : 0,
+    },
+  };
+}
+
+// POST /api/guess
+router.post('/api/guess', async (req: Request, res: Response) => {
+  const parsed = parseGuess(req.body);
+  if (!parsed.ok) {
+    res.status(400).json({ error: { code: 'BAD_GUESS', message: parsed.message } });
+    return;
+  }
+
+  const guess = parsed.guess;
+
+  let answer: Answer | null;
+  try {
+    answer = await lookupAnswer(guess.clipId);
+  } catch (error) {
+    console.error('Could not read the clip answer:', error);
+    res.status(503).json({
+      error: {
+        code: 'ANSWERS_UNAVAILABLE',
+        message: 'Could not read the clip answer',
+      },
+    });
+    return;
+  }
+
+  if (!answer) {
+    res.status(404).json({
+      error: { code: 'UNKNOWN_CLIP', message: 'Clip not found or expired' },
+    });
+    return;
+  }
+
+  const correct =
+    guess.show === answer.show &&
+    guess.season === answer.season &&
+    guess.episode === answer.episode;
+
+  console.log(
+    `guess ${guess.clipId.slice(0, 8)} -> ${correct ? 'correct' : 'incorrect'}`,
+  );
+
+  const outcome: GuessOutcome = { correct };
+  res.json(outcome);
 });
