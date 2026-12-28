@@ -1,3 +1,8 @@
 // Backend's local view of the types shared with the frontend.
 // Type-only, so this is erased at runtime and needs no shared/ copy in the image.
-export type { Clip, ClipRequest, Answer } from '../../shared/types.ts';
+export type {
+  Clip,
+  ClipRequest,
+  Answer,
+  GuessInput,
+} from '../../shared/types.ts';
