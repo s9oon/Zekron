@@ -27,3 +27,7 @@ export type GuessInput = {
   episode: number;
   position: number; // seconds into the episode
 };
+
+export type GuessOutcome = {
+  correct: boolean;
+};
