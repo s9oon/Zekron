@@ -165,3 +165,4 @@ output "api_invoke_url" {
 }
 
 # TODO: Consider factoring variables and versions into seperate terraform files
+# TODO: Will probably need to use AWS S3 Buckets for the media files
