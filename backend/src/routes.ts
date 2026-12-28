@@ -197,6 +197,44 @@ router.get('/api/clip/:clipId/extend', async (req, res) => {
   });
 });
 
+type ParsedGuess =
+  | { ok: true; guess: GuessInput }
+  | { ok: false; message: string };
+
+function parseGuess(body: unknown): ParsedGuess {
+  if (typeof body !== 'object' || body === null) {
+    return { ok: false, message: 'Guess must be a JSON object' };
+  }
+
+  const raw = body as Record<string, unknown>;
+  const { clipId, show, season, episode, position } = raw;
+
+  if (typeof clipId !== 'string' || clipId === '') {
+    return { ok: false, message: 'clipId is required' };
+  }
+  if (typeof show !== 'string' || show === '') {
+    return { ok: false, message: 'show is required' };
+  }
+  if (typeof season !== 'number' || !Number.isInteger(season) || season < 1) {
+    return { ok: false, message: 'season must be a whole number of at least 1' };
+  }
+  if (typeof episode !== 'number' || !Number.isInteger(episode) || episode < 1) {
+    return { ok: false, message: 'episode must be a whole number of at least 1' };
+  }
+
+  return {
+    ok: true,
+    guess: {
+      clipId,
+      show,
+      season,
+      episode,
+      // Unused for now (only the episode is checked), but kept in the payload.
+      position: typeof position === 'number' ? position : 0,
+    },
+  };
+}
+
 // POST /api/guess
 router.post('/api/guess', (req: Request, res: Response) => {
   const guess = req.body as GuessInput;
