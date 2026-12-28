@@ -19,3 +19,11 @@ export type Clip = {
 };
 
 export type Answer = Omit<Clip, 'clipId' | 'file'>;
+
+export type GuessInput = {
+  clipId: string;
+  show: string;
+  season: number;
+  episode: number;
+  position: number; // seconds into the episode
+};
