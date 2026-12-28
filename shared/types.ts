@@ -1,4 +1,5 @@
 // Shared between the Express backend and the Next.js frontend.
+// Think of this as just defining the data that will be sent overwrite
 
 export type ClipRequest = {
   show?: string; // omitted = any show
