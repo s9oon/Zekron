@@ -1,5 +1,11 @@
 import { Router, type Request, type Response } from 'express';
-import type { Answer, Clip, ClipRequest, GuessInput } from './types.ts';
+import type {
+  Answer,
+  Clip,
+  ClipRequest,
+  GuessInput,
+  GuessOutcome,
+} from './types.ts';
 import { parseClipFilter, MAX_CLIP_SECONDS } from './filters.ts';
 import { pickRandomClip, NoEpisodesError } from './clip.ts';
 import { rememberAnswer, lookupAnswer } from './answer.ts';
