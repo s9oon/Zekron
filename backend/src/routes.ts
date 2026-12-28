@@ -242,13 +242,45 @@ function parseGuess(body: unknown): ParsedGuess {
 }
 
 // POST /api/guess
-router.post('/api/guess', (req: Request, res: Response) => {
-  const guess = req.body as GuessInput;
-  console.log('guess body:', guess);
+router.post('/api/guess', async (req: Request, res: Response) => {
+  const parsed = parseGuess(req.body);
+  if (!parsed.ok) {
+    res.status(400).json({ error: { code: 'BAD_GUESS', message: parsed.message } });
+    return;
+  }
 
-  // TODO: validate the body, lookupAnswer(guess.clipId), scoreGuess, respond.
+  const guess = parsed.guess;
 
-  res.status(501).json({
-    error: { code: 'NOT_IMPLEMENTED', message: 'Guessing is not implemented yet' },
-  });
+  let answer: Answer | null;
+  try {
+    answer = await lookupAnswer(guess.clipId);
+  } catch (error) {
+    console.error('Could not read the clip answer:', error);
+    res.status(503).json({
+      error: {
+        code: 'ANSWERS_UNAVAILABLE',
+        message: 'Could not read the clip answer',
+      },
+    });
+    return;
+  }
+
+  if (!answer) {
+    res.status(404).json({
+      error: { code: 'UNKNOWN_CLIP', message: 'Clip not found or expired' },
+    });
+    return;
+  }
+
+  const correct =
+    guess.show === answer.show &&
+    guess.season === answer.season &&
+    guess.episode === answer.episode;
+
+  console.log(
+    `guess ${guess.clipId.slice(0, 8)} -> ${correct ? 'correct' : 'incorrect'}`,
+  );
+
+  const outcome: GuessOutcome = { correct };
+  res.json(outcome);
 });
