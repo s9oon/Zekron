@@ -94,6 +94,7 @@ export function ExtendClip({
             }
           }}
         />
+        seconds
       </label>
 
       <button
@@ -101,7 +102,7 @@ export function ExtendClip({
         onClick={extendClip}
         disabled={extending || atMax}
       >
-        {extending ? 'Extending…' : `Extend +${amount || 0}s`}
+        {extending ? 'Extending…' : 'Extend'}
       </button>
 
       {atMax && <p>Maximum clip length reached.</p>}
