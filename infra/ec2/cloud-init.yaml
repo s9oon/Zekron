@@ -1,0 +1,18 @@
+#cloud-config
+# First-boot bootstrap for the Zekron EC2 instance.
+# Wire into Terraform with: user_data = file("${path.module}/cloud-init.yaml")
+
+package_update: true
+
+packages:
+  - ca-certificates
+  - curl
+
+runcmd:
+  # The Ubuntu AMI has no Docker. This installs Docker Engine + the compose plugin.
+  - [ sh, -c, "curl -fsSL https://get.docker.com | sh" ]
+  - [ systemctl, enable, --now, docker ]
+  - [ usermod, -aG, docker, ubuntu ]
+
+  # TODO: the app deploy (fetching docker-compose.yml, media sync, and
+  # `docker compose up -d`) is handled separately, not in cloud-init.
