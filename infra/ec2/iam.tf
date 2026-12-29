@@ -56,3 +56,5 @@ resource "aws_iam_role_policy" "github_deploy_ssm" {
 output "github_deploy_role_arn" {
   value = aws_iam_role.github_deploy.arn
 }
+
+# TODO: Same as the main.tf, but we probably should factor out variables and version into they're own file
