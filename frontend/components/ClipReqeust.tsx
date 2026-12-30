@@ -1,33 +1,9 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { LIBRARY } from '../../shared/library.generated';
 import { ClipPlayer } from '@/components/ClipPlayer';
 import { ExtendClip } from '@/components/ExtendClip';
 import { BackendUrl, MAX_CLIP_SECONDS } from '@/lib/backend';
-
-const SHOWS = LIBRARY.map((entry) => entry.show);
-
-/** Seasons available for the chosen show, or every show when it is "Any". */
-function seasonOptions(show: string): number[] {
-  const shows = LIBRARY.filter((entry) => show === '' || entry.show === show);
-
-  return [
-    ...new Set(shows.flatMap((entry) => entry.seasons.map((s) => s.season))),
-  ].sort((a, b) => a - b);
-}
-
-/** Episodes available for the chosen show/season, "Any" meaning no constraint. */
-function episodeOptions(show: string, season: string): number[] {
-  const shows = LIBRARY.filter((entry) => show === '' || entry.show === show);
-
-  const episodes = shows.flatMap((entry) =>
-    entry.seasons
-      .filter((s) => season === '' || s.season === Number(season))
-      .flatMap((s) => s.episodes),
-  );
-
-  return [...new Set(episodes)].sort((a, b) => a - b);
-}
+import { SHOWS, seasonOptions, episodeOptions } from '@/lib/library';
 
 export default function ClipPicker() {
   // Use state for the queury parameters, then let JSX below handle the values
