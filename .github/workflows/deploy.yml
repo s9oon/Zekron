@@ -23,8 +23,35 @@ jobs:
         env:
           INSTANCE_ID: ${{ secrets.INSTANCE_ID }}
         run: |
-          aws ssm send-command \
+          set -euo pipefail
+
+          CMD_ID=$(aws ssm send-command \
+            --region eu-west-1 \
             --instance-ids "$INSTANCE_ID" \
-            --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["cd /srv/zekron && docker compose pull && docker compose up -d"]' \
-            --comment "deploy from GitHub Actions"
+            --document-name AWS-RunShellScript \
+            --comment "deploy from GitHub Actions" \
+            --parameters "commands=[\"set -e; export AWS_REGION=eu-west-1; mkdir -p /srv/zekron; cd /srv/zekron; aws s3 cp s3://$S3_BUCKET/deploy/docker-compose.yml ./docker-compose.yml; aws s3 sync s3://$S3_BUCKET/episodes ./episodes --delete; docker compose pull; docker compose up -d\"]" \
+            --query 'Command.CommandId' --output text)
+
+          aws ssm wait command-executed \
+            --region eu-west-1 \
+            --command-id "$CMD_ID" \
+            --instance-id "$INSTANCE_ID" || true
+
+          STATUS=$(aws ssm get-command-invocation \
+            --region eu-west-1 \
+            --command-id "$CMD_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --query 'Status' --output text)
+
+          aws ssm get-command-invocation \
+            --region eu-west-1 \
+            --command-id "$CMD_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --query '{status:Status,stdout:StandardOutputContent,stderr:StandardErrorContent}' \
+            --output json
+
+          if [ "$STATUS" != "Success" ]; then
+            echo "SSM command did not succeed (status: $STATUS)" >&2
+            exit 1
+          fi
