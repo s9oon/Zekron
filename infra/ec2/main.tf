@@ -188,4 +188,4 @@ resource "aws_s3_bucket_versioning" "media" {
   versioning_configuration { status = "Enabled" }
 }
 
-# TODO: Consider factoring variables and versions into seperate terraform files
+
