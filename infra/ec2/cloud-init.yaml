@@ -7,12 +7,16 @@ package_update: true
 packages:
   - ca-certificates
   - curl
+  - unzip
 
 runcmd:
   # The Ubuntu AMI has no Docker. This installs Docker Engine + the compose plugin.
   - [ sh, -c, "curl -fsSL https://get.docker.com | sh" ]
   - [ systemctl, enable, --now, docker ]
   - [ usermod, -aG, docker, ubuntu ]
+
+  # AWS CLI v2 (x86_64) so the instance can pull compose/media from S3.
+  - [ sh, -c, "curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip && unzip -q /tmp/awscliv2.zip -d /tmp && /tmp/aws/install && rm -rf /tmp/awscliv2.zip /tmp/aws" ]
 
   # TODO: the app deploy (fetching docker-compose.yml, media sync, and
   # `docker compose up -d`) is handled separately, not in cloud-init.

@@ -81,4 +81,29 @@ resource "aws_iam_instance_profile" "backend" {
   role = aws_iam_role.backend_ssm.name
 }
 
+# The instance reads the media and deploy artifacts from S3.
+resource "aws_iam_role_policy" "backend_s3_read" {
+  name = "zekron-backend-s3-read"
+  role = aws_iam_role.backend_ssm.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Resource = [aws_s3_bucket.media_bucket.arn]
+      },
+      {
+        Effect = "Allow"
+        Action = ["s3:GetObject"]
+        Resource = [
+          "${aws_s3_bucket.media_bucket.arn}/episodes/*",
+          "${aws_s3_bucket.media_bucket.arn}/deploy/*"
+        ]
+      }
+    ]
+  })
+}
+
 # TODO: Same as the main.tf, but we probably should factor out variables and version into they're own file
