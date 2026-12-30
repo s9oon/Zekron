@@ -40,7 +40,7 @@ resource "aws_iam_role_policy" "github_deploy_ssm" {
         Effect = "Allow"
         Action = ["ssm:SendCommand"]
         Resource = [
-          "arn:aws:ssm:eu-west-1::document/AWS-RunShellScript",
+          "arn:aws:ssm:${var.aws_region}::document/AWS-RunShellScript",
           "${aws_instance.backend.arn}"
         ]
       },
