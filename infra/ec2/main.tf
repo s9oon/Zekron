@@ -86,6 +86,10 @@ resource "aws_eip_association" "backend" {
 resource "aws_api_gateway_rest_api" "zekron" {
   name = "zekron-api"
 
+  # REST APIs treat responses as text unless the content type is listed here.
+  # The clip endpoint returns an MP4, so it must pass through as binary.
+  binary_media_types = ["video/mp4"]
+
   body = jsonencode({
     openapi = "3.0.1"
 
@@ -116,6 +120,12 @@ resource "aws_api_gateway_rest_api" "zekron" {
             connectionType      = "INTERNET"
             uri                 = "http://${aws_eip.backend.public_ip}:3000/{proxy}"
             timeoutMilliseconds = 29000
+
+            # Map the greedy path parameter into the integration URI. Without
+            # this, API Gateway sends the literal "{proxy}" and returns 500.
+            requestParameters = {
+              "integration.request.path.proxy" = "method.request.path.proxy"
+            }
           }
         }
       }
@@ -138,7 +148,10 @@ resource "aws_api_gateway_deployment" "zekron" {
   rest_api_id = aws_api_gateway_rest_api.zekron.id
 
   triggers = {
-    redeployment = sha1(jsonencode(aws_api_gateway_rest_api.zekron.body))
+    redeployment = sha1(jsonencode([
+      aws_api_gateway_rest_api.zekron.body,
+      aws_api_gateway_rest_api.zekron.binary_media_types
+    ]))
   }
 
   lifecycle {
