@@ -204,6 +204,39 @@ router.get('/api/clip/:clipId/extend', async (req, res) => {
   });
 });
 
+// GET /api/clip/:clipId/answer
+router.get('/api/clip/:clipId/answer', async (req, res) => {
+  const clipId = req.params.clipId;
+  let answer: Answer | null;
+  try {
+    answer = await lookupAnswer(clipId);
+  } catch (error) {
+    console.error('Could not read the clip answer:', error);
+    res.status(503).json({
+      error: {
+        code: 'ANSWERS_UNAVAILABLE',
+        message: 'Could not read the clip answer',
+      },
+    });
+    return;
+  }
+
+  if (!answer) {
+    res.status(404).json({
+      error: { code: 'UNKNOWN_CLIP', message: 'Clip not found or expired' },
+    });
+    return;
+  }
+
+  const reveal: AnswerReveal = {
+    show: answer.show,
+    season: answer.season,
+    episode: answer.episode,
+  };
+
+  res.json(reveal);
+});
+
 type ParsedGuess =
   | { ok: true; guess: GuessInput }
   | { ok: false; message: string };
