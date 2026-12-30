@@ -68,9 +68,11 @@ Repo -> Settings -> Secrets and variables -> Actions -> New repository secret:
 
 | Name | Value |
 | --- | --- |
-| `AWS_ROLE_ARN` | `$ROLE_ARN` |
-| `INSTANCE_ID` | `$INSTANCE_ID` |
-| `S3_BUCKET` | `$BUCKET` |
+| `AWS_ROLE_ARN` | output of `terraform output -raw github_deploy_role_arn` |
+| `INSTANCE_ID` | output of `terraform output -raw instance_id` |
+| `S3_BUCKET` | output of `terraform output -raw media_bucket_name` |
+
+The values are the **actual ARN / instance ID / bucket name**, not the literal `$ROLE_ARN`, `$INSTANCE_ID`, `$BUCKET` text. Those dollar names are just shell variables from step 1; the GitHub CLI commands below expand them. If you're using the GitHub UI and lost the shell values, rerun the three `terraform output` commands.
 
 Or with the GitHub CLI:
 
