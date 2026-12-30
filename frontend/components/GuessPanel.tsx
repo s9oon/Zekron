@@ -1,6 +1,10 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import type { GuessInput, GuessOutcome } from '../../shared/types';
+import type {
+  AnswerReveal,
+  GuessInput,
+  GuessOutcome,
+} from '../../shared/types';
 import { BackendUrl } from '@/lib/backend';
 import { SHOWS, seasonOptions, episodeOptions } from '@/lib/library';
 
@@ -14,6 +18,8 @@ export function GuessPanel({ clipId }: GuessPanelProps) {
   const [episode, setEpisode] = useState('');
   const [guessing, setGuessing] = useState(false);
   const [outcome, setOutcome] = useState<GuessOutcome | null>(null);
+  const [revealing, setRevealing] = useState(false);
+  const [revealed, setRevealed] = useState<AnswerReveal | null>(null);
   const [error, setError] = useState('');
 
   const seasons = show === '' ? [] : seasonOptions(show);
@@ -79,6 +85,30 @@ export function GuessPanel({ clipId }: GuessPanelProps) {
     }
   }
 
+  async function revealAnswer() {
+    if (revealing) return;
+
+    setRevealing(true);
+    setError('');
+
+    try {
+      const res = await fetch(
+        `${BackendUrl}/api/clip/${encodeURIComponent(clipId)}/answer`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) {
+        setError(`Error ${res.status}: ${await res.text()}`);
+        return;
+      }
+
+      setRevealed((await res.json()) as AnswerReveal);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not reveal answer');
+    } finally {
+      setRevealing(false);
+    }
+  }
+
   return (
     <form onSubmit={submitGuess}>
       <h2>Guess the episode</h2>
@@ -135,8 +165,24 @@ export function GuessPanel({ clipId }: GuessPanelProps) {
         {guessing ? 'Checking…' : 'Guess'}
       </button>
 
+      {!revealed && (
+        <button
+          type="button"
+          onClick={revealAnswer}
+          disabled={revealing || guessing}
+        >
+          {revealing ? 'Revealing…' : 'Reveal answer'}
+        </button>
+      )}
+
       {outcome && (
         <p role="status">{outcome.correct ? 'Correct!' : 'Wrong.'}</p>
+      )}
+      {revealed && (
+        <p role="status">
+          Answer: {revealed.show} — Season {revealed.season}, Episode{' '}
+          {revealed.episode}
+        </p>
       )}
       {error && <p role="alert">{error}</p>}
     </form>
