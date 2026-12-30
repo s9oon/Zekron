@@ -4,6 +4,7 @@ export type {
   Clip,
   ClipRequest,
   Answer,
+  AnswerReveal,
   GuessInput,
   GuessOutcome,
 } from '../../shared/types.ts';
