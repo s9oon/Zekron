@@ -156,6 +156,14 @@ output "api_invoke_url" {
   value = aws_api_gateway_stage.zekron.invoke_url
 }
 
+output "instance_id" {
+  value = aws_instance.backend.id
+}
+
+output "media_bucket_name" {
+  value = aws_s3_bucket.media_bucket.bucket
+}
+
 data "aws_caller_identity" "current" {}
 
 resource "aws_s3_bucket" "media_bucket" {
