@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import type {
   Answer,
+  AnswerReveal,
   Clip,
   ClipRequest,
   GuessInput,
