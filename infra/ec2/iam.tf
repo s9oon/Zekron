@@ -41,7 +41,7 @@ resource "aws_iam_role_policy" "github_deploy_ssm" {
         Action = ["ssm:SendCommand"]
         Resource = [
           "arn:aws:ssm:eu-west-1::document/AWS-RunShellScript",
-          "arn:aws:ec2:eu-west-1:${data.aws_caller_identity.current.account_id}:instance/<INSTANCE_ID>"
+          "${aws_instance.backend.arn}"
         ]
       },
       {
