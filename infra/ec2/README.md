@@ -49,11 +49,11 @@ aws ssm describe-instance-information --region "$AWS_REGION" \
 cd ../..
 export GHCR_TOKEN=...   # PAT with write:packages; only needed for this step
 echo "$GHCR_TOKEN" | docker login ghcr.io -u s9oon --password-stdin
-docker build -t ghcr.io/s9oon/zekron-backend:latest backend
-docker push ghcr.io/s9oon/zekron-backend:latest
+docker build -t ghcr.io/s9oon/zekron:latest backend
+docker push ghcr.io/s9oon/zekron:latest
 ```
 
-Make the GHCR package public (GitHub -> Packages -> zekron-backend -> Package settings -> Change visibility), otherwise the instance cannot pull it. If you keep it private, log in once on the instance through SSM before deploying.
+Make the GHCR package public (GitHub -> Packages -> zekron -> Package settings -> Change visibility), otherwise the instance cannot pull it. If you keep it private, log in once on the instance through SSM before deploying.
 
 ### 3. Upload media and the compose file to S3
 
@@ -119,8 +119,8 @@ API_URL=$(terraform -chdir=infra/EC2 output -raw api_invoke_url)
 ```bash
 export GHCR_TOKEN=...   # only if you need to log in again
 echo "$GHCR_TOKEN" | docker login ghcr.io -u s9oon --password-stdin
-docker build -t ghcr.io/s9oon/zekron-backend:latest backend
-docker push ghcr.io/s9oon/zekron-backend:latest
+docker build -t ghcr.io/s9oon/zekron:latest backend
+docker push ghcr.io/s9oon/zekron:latest
 gh workflow run "AWS SSM Deploy" --repo s9oon/Zekron
 ```
 
