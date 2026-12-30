@@ -2,7 +2,7 @@ name: zekron
 
 services:
   backend:
-    image: ghcr.io/s9oon/zekron-backend:latest
+    image: ghcr.io/s9oon/zekron:latest
     restart: unless-stopped
     ports:
       - "3000:3000"
