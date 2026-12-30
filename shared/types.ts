@@ -32,3 +32,9 @@ export type GuessInput = {
 export type GuessOutcome = {
   correct: boolean;
 };
+
+export type AnswerReveal = {
+  show: string;
+  season: number;
+  episode: number;
+};
