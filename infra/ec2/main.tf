@@ -1,19 +1,3 @@
-terraform {
-  required_providers {
-    # AWS provider uses the AWS SDK credential chain by default
-    # You can use assume roles with IAM if you are a beta working on the servers
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.92"
-    }
-  }
-  required_version = ">= 1.2"
-}
-
-provider "aws" {
-  region = "eu-west-1" # Just the region
-}
-
 # ami = Amazon Machine Image, basically the OS image + shit loads of other goated software
 data "aws_ami" "ubuntu" {
   most_recent = true
@@ -44,7 +28,7 @@ resource "aws_eip" "backend" {
 # API Gateway's published IP ranges for this region, so the security group can
 # allow :3000 from API Gateway without opening it to the whole internet.
 data "aws_ip_ranges" "api_gateway" {
-  regions  = ["eu-west-1"]
+  regions  = [var.aws_region]
   services = ["api_gateway"]
 }
 
@@ -77,9 +61,10 @@ resource "aws_security_group" "backend" {
 
 resource "aws_instance" "backend" {
   ami           = data.aws_ami.ubuntu.id
-  instance_type = "t3.micro" # The actual hardware spec
+  instance_type = var.instance_type # The actual hardware spec
 
   vpc_security_group_ids = [aws_security_group.backend.id]
+  iam_instance_profile   = aws_iam_instance_profile.backend.name
 
   tags = {
     Name = "zekron-backend"

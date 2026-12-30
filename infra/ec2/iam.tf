@@ -40,8 +40,8 @@ resource "aws_iam_role_policy" "github_deploy_ssm" {
         Effect = "Allow"
         Action = ["ssm:SendCommand"]
         Resource = [
-          "arn:aws:ssm:eu-west-1::document/AWS-RunShellScript",
-          "arn:aws:ec2:eu-west-1:${data.aws_caller_identity.current.account_id}:instance/<INSTANCE_ID>"
+          "arn:aws:ssm:${var.aws_region}::document/AWS-RunShellScript",
+          "${aws_instance.backend.arn}"
         ]
       },
       {
@@ -55,6 +55,30 @@ resource "aws_iam_role_policy" "github_deploy_ssm" {
 
 output "github_deploy_role_arn" {
   value = aws_iam_role.github_deploy.arn
+}
+
+# EC2 instance role: lets the SSM agent register and receive commands.
+resource "aws_iam_role" "backend_ssm" {
+  name = "zekron-backend-ssm"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "backend_ssm" {
+  role       = aws_iam_role.backend_ssm.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_instance_profile" "backend" {
+  name = "zekron-backend-ssm"
+  role = aws_iam_role.backend_ssm.name
 }
 
 # TODO: Same as the main.tf, but we probably should factor out variables and version into they're own file
