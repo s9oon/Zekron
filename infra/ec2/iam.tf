@@ -17,11 +17,9 @@ resource "aws_iam_role" "github_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          # LOOK it's my repo, this is where we declare who is allowed to assume the role "token.actions.githubusercontent.com:sub"
-          # And if you check github actions, you'll spot that we assume the role "token.actions.githubusercontent.com:sub"
-          # You may not see it directly since we hide it as a secret
-          # YOU GET IT NOW???
-          "token.actions.githubusercontent.com:sub" = "repo:s9oon/Zekron:ref:refs/heads/main"
+          # This repo was created after 2026-07-15, so GitHub uses the immutable
+          # subject format: owner@owner-id/repo@repo-id. Repo: s9oon@75653201/Zekron@1484359380.
+          "token.actions.githubusercontent.com:sub" = "repo:s9oon@75653201/Zekron@1484359380:ref:refs/heads/main"
         }
       }
     }]
