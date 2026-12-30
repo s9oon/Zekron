@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ClipPlayer } from '@/components/ClipPlayer';
 import { ExtendClip } from '@/components/ExtendClip';
+import { GuessPanel } from '@/components/GuessPanel';
 import { BackendUrl, MAX_CLIP_SECONDS } from '@/lib/backend';
 import { SHOWS, seasonOptions, episodeOptions } from '@/lib/library';
 
@@ -94,62 +95,64 @@ export default function ClipPicker() {
   }
 
   return (
-    <form onSubmit={loadClip}>
-      {/* The show selection */}
-      <label>
-        Show
-        <select value={show} onChange={(e) => changeShow(e.target.value)}>
-          <option value="">Any</option>
-          {SHOWS.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </label>
+    <>
+      <form onSubmit={loadClip}>
+        {/* The show selection */}
+        <label>
+          Show
+          <select value={show} onChange={(e) => changeShow(e.target.value)}>
+            <option value="">Any</option>
+            {SHOWS.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      {/* The season selection, derived from the generated media library */}
-      <label>
-        Season
-        <select value={season} onChange={(e) => changeSeason(e.target.value)}>
-          <option value="">Any</option>
-          {seasons.map((value) => (
-            <option key={value} value={String(value)}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </label>
+        {/* The season selection, derived from the generated media library */}
+        <label>
+          Season
+          <select value={season} onChange={(e) => changeSeason(e.target.value)}>
+            <option value="">Any</option>
+            {seasons.map((value) => (
+              <option key={value} value={String(value)}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      {/* The episode selection, derived from show + season */}
-      <label>
-        Episode
-        <select value={episode} onChange={(e) => setEpisode(e.target.value)}>
-          <option value="">Any</option>
-          {episodes.map((value) => (
-            <option key={value} value={String(value)}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </label>
+        {/* The episode selection, derived from show + season */}
+        <label>
+          Episode
+          <select value={episode} onChange={(e) => setEpisode(e.target.value)}>
+            <option value="">Any</option>
+            {episodes.map((value) => (
+              <option key={value} value={String(value)}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      {/* The duration selection */}
-      <label>
-        Seconds
-        <input
-          type="number"
-          min={1}
-          max={MAX_CLIP_SECONDS}
-          value={seconds}
-          onChange={(e) => setSeconds(e.target.value)}
-        />
-      </label>
+        {/* The duration selection */}
+        <label>
+          Seconds
+          <input
+            type="number"
+            min={1}
+            max={MAX_CLIP_SECONDS}
+            value={seconds}
+            onChange={(e) => setSeconds(e.target.value)}
+          />
+        </label>
 
-      {/* Load clip, pretty self explainatory */}
-      <button type="submit" disabled={loading}>
-        {loading ? 'Loading…' : 'Load clip'}
-      </button>
+        {/* Load clip, pretty self explainatory */}
+        <button type="submit" disabled={loading}>
+          {loading ? 'Loading…' : 'Load clip'}
+        </button>
+      </form>
 
       <ClipPlayer videoUrl={videoUrl} clipId={clipId} loading={loading} />
 
@@ -159,7 +162,9 @@ export default function ClipPicker() {
         onExtended={handleExtended}
       />
 
+      {clipId && <GuessPanel key={clipId} clipId={clipId} />}
+
       <pre>{result}</pre>
-    </form>
+    </>
   );
 }
