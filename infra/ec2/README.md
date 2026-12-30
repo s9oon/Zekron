@@ -163,4 +163,29 @@ terraform apply -replace=aws_instance.backend
 
 Then run the deploy workflow once the replacement is SSM-managed again.
 
-If you change the AWS region, update `variables.tf` and the hardcoded `eu-west-1` values in `.github/workflows/deploy.yml`, then recreate the stack. `force_destroy = true` on the S3 bucket means `terraform destroy` deletes the media bucket as well.
+If you change the AWS region, update `variables.tf` and the hardcoded `eu-west-1` values in `.github/workflows/deploy.yml`, then recreate the stack.
+
+## Destroy everything
+
+From the repo root:
+
+```bash
+cd infra/EC2
+terraform destroy
+```
+
+This removes everything Terraform created: the EC2 instance (and its 30 GB EBS disk), EIP, security group, API Gateway REST API and stage, S3 bucket, IAM roles/policies/instance profile, and the GitHub OIDC provider. It asks for confirmation; `terraform destroy -auto-approve` skips it.
+
+The S3 bucket has `force_destroy = true`, so **all objects in it (media and compose files) are deleted automatically**; no separate `aws s3 rb` needed. This is irreversible.
+
+Check nothing is left:
+
+```bash
+aws s3api list-buckets --query 'Buckets[].Name' --output text
+aws apigateway get-rest-apis --region eu-west-1 --query 'items[].name' --output text
+aws ec2 describe-instances --region eu-west-1 \
+  --filters 'Name=tag:Name,Values=zekron-backend' \
+  --query 'Reservations[].Instances[].InstanceId' --output text
+```
+
+Terraform does not delete things outside its state: GitHub Actions secrets, Vercel environment/frontend, and GHCR images (including the old `zekron-backend` package) remain. Those are safe to remove manually; local shell environment variables disappear with the shell.
